@@ -1,4 +1,4 @@
-import { MAL, neu, bereich, gelesen, abgefragt } from "./lernlogik.mjs";
+import { MAL, neu, ab, bereich, gelesen, abgefragt } from "./lernlogik.mjs";
 import { umbruch } from "./umbruch.mjs";
 import * as lager from "./lager.mjs";
 import { spielerBauen } from "./spieler.mjs";
@@ -20,7 +20,7 @@ const { seiten, zeilen, suren } = G;
 const FOLGEN = "749723651757645649714725642724780761730707658728779746752661778760663735706643722743704716754753703781710762650769747740726776771700768727000652736783737755734739697702729657659000717738655751742660644745699777701654666758705720763664766656653767764759648744646647732712773708782733772770756718784715750748711665731765774662741775709713719721", ANDERE = { 47: 1000523782072, 60: 1000523781966 };
 const folgeVon = s => "https://podcasts.apple.com/podcast/id1546238736?i=" + (ANDERE[s] || "1000503310" + FOLGEN.slice(s * 3 - 3, s * 3));
 const svg = d => '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + "</svg>";
-const HOEREN = svg('<path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3.5" y="14" width="4" height="6" rx="1.5"/><rect x="16.5" y="14" width="4" height="6" rx="1.5"/>'), HAKEN = svg('<path d="M6.5 12.5l3.5 3.5 7.5-8"/>'), NADEL = svg('<path class="f" d="M9 4h6l-1 6 3 3v2H7v-2l3-3z"/><path d="M12 15v5"/>');
+const PFEIL = svg('<path d="M19 12H5"/><path d="M11 6l-6 6 6 6"/>'), HOEREN = svg('<path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3.5" y="14" width="4" height="6" rx="1.5"/><rect x="16.5" y="14" width="4" height="6" rx="1.5"/>'), HAKEN = svg('<path d="M6.5 12.5l3.5 3.5 7.5-8"/>'), NADEL = svg('<path class="f" d="M9 4h6l-1 6 3 3v2H7v-2l3-3z"/><path d="M12 15v5"/>');
 const hoerLink = (s, c, text) => { const b = btn(c, text, () => spieler.start(s)); if (!text) { b.innerHTML = HOEREN; b.setAttribute("aria-label", suren[s - 1].n + " von al-Hosari anhören"); } return b; };
 
 const spieler = spielerBauen({ name: s => suren[s - 1].n, folge: folgeVon, toene: lager.toene, ablegen: (s, f) => tonAblegen(s, f) });
@@ -68,7 +68,7 @@ function abgleichFenster() {
   let t = null; try { t = localStorage.getItem(LOKAL); } catch (e) { return; }
   if (!t || t === JSON.stringify(allesAls()) || t === gelesenAls) return;
   gelesenAls = t; try { uebernehmen(JSON.parse(t)); } catch (e) { return; }
-  auf.clear(); alles = false; if (lern) { if (stand()?.z) lernen(lern.id); else sicht(false); } else if ($("view").hidden) uebersicht(); else { titel(); surenliste(); }
+  auf.clear(); alles = false; schritte = []; if (lern) { if (stand()?.z) lernen(lern.id); else sicht(false); } else if ($("view").hidden) uebersicht(); else { titel(); surenliste(); }
 }
 addEventListener("storage", e => { if (e.key === LOKAL) abgleichFenster(); });
 addEventListener("pageshow", abgleichFenster); document.addEventListener("visibilitychange", () => { if (!document.hidden) abgleichFenster(); });
@@ -197,7 +197,7 @@ const L = 1300, R = 8700, ZMIN = 1, ZMAX = 4, STEPS = [1, 1.25, 1.5, 1.75, 2, 2.
 // Größe 1 zeigt die PDF-Seiten, wie sie sind. Darüber bricht der Text in größerer Schrift neu um, fluss ist dann das Ergebnis von umbruch().
 // pages sind die Seiten oder die Blätter des Umbruchs. quelle: gezeigte PDF-Seiten, erste und letzte.
 let fluss = null, quelle = [0, 0], breite = 0;
-let doc = null, pages = [], zoom = 1, queue = [], busy = false, job = 0, sura = 0, lern = null, merk = null, auf = new Set(), alles = false;
+let doc = null, pages = [], zoom = 1, queue = [], busy = false, job = 0, sura = 0, lern = null, merk = null, auf = new Set(), alles = false, versAn = true, schritte = [];
 const near = new Set();
 const fitW = () => Math.min($("pages").clientWidth || innerWidth, 760);
 const need = () => Math.min(3200, Math.round(fitW() * Math.min(devicePixelRatio || 1, 3)));
@@ -308,11 +308,11 @@ function seitenBauen(von, bis) {
   $("status").hidden = false; $("status").textContent = "Lädt …"; $("inner").style.width = Math.round(fitW()) + "px"; $("zo").disabled = zoom <= ZMIN; $("zi").disabled = zoom >= ZMAX;
   for (const p of pages) io.observe(p.el);
 }
-function sicht(an) { $("home").hidden = an; $("view").hidden = !an; if (!an) { lern = null; $("panel").hidden = true; document.body.classList.remove("lernt"); uebersicht(); scrollTo(0, 0); } }
+function sicht(an) { $("home").hidden = an; $("view").hidden = !an; if (!an) { lern = null; $("panel").hidden = true; document.body.classList.remove("lernt"); uebersicht(); scrollTo(0, 0); } leiste(); }
 // Zu einer Stelle springen, mitten ins freie Feld zwischen Leiste und Lernfeld.
 function springe(p, o, u = o) {
   const s = pages.find(q => q.k === p); if (!s) return;
-  const r = s.el.getBoundingClientRect(), y = v => r.top + (v - s.o) / (s.u - s.o) * r.height, oben = $("bar").offsetHeight + 12, unten = innerHeight - (lern ? $("panel").offsetHeight : 0) - 12;
+  const r = s.el.getBoundingClientRect(), y = v => r.top + (v - s.o) / (s.u - s.o) * r.height, oben = $("bar").offsetHeight + 12, unten = innerHeight - $("panel").offsetHeight - $("vers").offsetHeight - 12;
   const h = y(u) - y(o), ziel = h < unten - oben ? Math.max(oben, oben + (unten - oben - h) / 3) : oben;
   scrollBy({ top: y(o) - ziel, behavior: "instant" });
 }
@@ -321,7 +321,7 @@ const adresse = h => { try { history.replaceState(null, "", h); } catch (e) {} }
 
 // Lesen: eine ganze Sure.
 function zeige(s, v, hell = false) {
-  lern = null; merk = hell ? [s, v] : null; sura = s; sicht(true); $("panel").hidden = true; document.body.classList.remove("lernt"); $("sw").setAttribute("aria-checked", "false");
+  lern = null; merk = hell ? [s, v] : null; versAn = true; if (s !== sura) schritte = []; sura = s; sicht(true); $("panel").hidden = true; document.body.classList.remove("lernt"); $("sw").setAttribute("aria-checked", "false");
   titel(); for (const [i, d] of [["prev", -1], ["prev2", -1], ["next", 1], ["next2", 1]]) { $(i).hidden = false; $(i).disabled = !suren[s - 1 + d]; }
   const S = suren[s - 1]; seitenBauen(zeilen[S.k][0], zeilen[S.v.at(-1)[0]][0]); malen(); adresse("#s" + s + (v > 1 ? "-" + v : ""));
   if (v > 1) { const f = flaechen(s, v)[0]; springe(f[0], f[1], f[2]); } else { const k = fluss ? fluss.koepfe.get(s) : zeilen[S.k]; springe(k[0], k[1]); if (k[0] === pages[0].k && k[1] - pages[0].o < 200) scrollTo(0, 0); }
@@ -329,10 +329,55 @@ function zeige(s, v, hell = false) {
 // Unter dem Namen steht, wie viele Verse der Sure in den Abschnitten schon gelernt sind.
 function titel() {
   const n = gelernt(sura);
-  kopf(name(sura), "Sure " + sura + ", " + (kannSure(sura) ? nV(sura) + " Verse, abgehakt" : n ? n + " von " + nV(sura) + " Versen gelernt" : nV(sura) + " Verse")); $("hoer").replaceChildren(hoerLink(sura, "box sym"));
+  kopf(name(sura), "Sure " + sura + ", " + (kannSure(sura) ? nV(sura) + " Verse, abgehakt" : n ? n + " von " + nV(sura) + " Versen gelernt" : nV(sura) + " Verse")); $("hoer").replaceChildren(hoerLink(sura, "box sym")); leiste();
 }
 $("prev").onclick = $("prev2").onclick = () => zeige(sura - 1); $("next").onclick = $("next2").onclick = () => zeige(sura + 1);
 $("back").onclick = () => { sicht(false); adresse("#alle"); };
+
+// ---- Beim Lesen abhaken. Unten steht der nächste Vers, ein Tipp in den Text wählt einen anderen. Gelernt wird der Reihe nach, "Kann ich" gilt deshalb bis zu diesem Vers.
+const versBei = (x, y, k) => {
+  for (let s = 1; s <= 114; s++) { const S = suren[s - 1]; if (zeilen[S.v.at(-1)[0]][0] < quelle[0] || zeilen[S.k][0] > quelle[1]) continue;
+    for (let v = 1; v <= nV(s); v++) if (flaechen(s, v).some(([p, o, u, l, r]) => p === k && y >= o && y <= u && x >= l && x <= r)) return [s, v]; }
+  return null;
+};
+$("inner").addEventListener("click", e => {
+  if (lern) return; const p = pages.find(q => q.el.contains(e.target)); if (!p) return;
+  const r = p.el.getBoundingClientRect(), [l, re] = kante(p.k), x = versBei(l + (e.clientX - r.left) / r.width * (re - l), p.o + (e.clientY - r.top) / r.height * (p.u - p.o), p.k);
+  if (x) { merk = x; versAn = true; leiste(); malen(); }
+});
+// Der Vers der Leiste: { x: [Sure, Vers], id und m des Abschnitts, i Stelle darin, da: so viele sind gelernt }.
+function versJetzt() {
+  let x = merk;
+  if (!x) for (const [, m] of geordnet()) if (m.z) { const n = liste(m.a, m.b)[m.z.vers]; if (n[0] === sura) { x = n; break; } }
+  if (!x) return null;
+  const da = geordnet().filter(([, m]) => vor(m.a, x) <= 0 && vor(m.b, x) >= 0), t = da.find(([, m]) => m.z) || da[0];
+  if (!t) return { x, i: x[1] - 1, da: kannSure(x[0]) ? Infinity : 0 };
+  const [id, m] = t; return { x, id, m, i: liste(m.a, m.b).findIndex(y => vor(x, y) === 0), da: m.z ? m.z.vers : Infinity };
+}
+function leiste() {
+  const j = !lern && versAn && !$("view").hidden && versJetzt(); $("vers").hidden = !j; document.body.classList.toggle("mitvers", !!j); if (!j) return;
+  const [s, v] = j.x, kann = j.i < j.da, n = gelernt(s);
+  $("vname").textContent = (s === sura ? "" : name(s) + ", ") + (j.i > j.da ? "bis Vers " : "Vers ") + v; $("vname").textContent = $("vname").textContent.replace(/^b/, "B");
+  $("vname").append(el("small", "", kann ? "gelernt" : n + " von " + nV(s) + " gelernt")); $("vkann").textContent = kann ? "Neu ab hier" : "Kann ich"; $("vkann").className = kann ? "box" : "main"; $("vrueck").disabled = !schritte.length;
+}
+$("vkann").onclick = () => {
+  if (bereit === "wait" || bereit === "slow") { toast("Deine Abschnitte laden noch."); return; }
+  const j = versJetzt(); if (!j) return; const [s, v] = j.x, kann = j.i < j.da, id = j.id || "v" + s + Date.now().toString(36);
+  const m = j.m || { a: [s, 1], b: [s, nV(s)], z: neu(), past: [] }, l = liste(m.a, m.b), n = kann ? j.i : j.i + 1;
+  schritte.push({ id, m: j.m || null, marken, x: j.x });
+  setSec(id, { ...m, z: ab(n, l.length), past: m.z ? [...(m.past || []), m.z].slice(-15) : m.past || [], at: Date.now() });
+  if (marken.kann[s] === kann) markiere({ kann: ohne(marken.kann, s), pin: marken.pin });
+  merk = !kann && l[n]?.[0] === s ? l[n] : [s, v]; titel(); malen(); sichtbar();
+  if (n >= l.length) toast("Geschafft: " + spanne(m.a, m.b) + " ist gelernt.");
+};
+$("vrueck").onclick = () => { const t = schritte.pop(); if (!t) return; setSec(t.id, t.m); if (t.marken !== marken) markiere(t.marken); merk = t.x; titel(); malen(); sichtbar(); };
+$("vzu").onclick = () => { versAn = false; merk = null; leiste(); malen(); };
+// Nur scrollen, wenn der gewählte Vers nicht schon ganz zu sehen ist.
+function sichtbar() {
+  const f = flaechen(...merk), p = pages.find(q => q.k === f[0]?.[0]); if (!p) return;
+  const r = p.el.getBoundingClientRect(), y = v => r.top + (v - p.o) / (p.u - p.o) * r.height, u = f.filter(x => x[0] === p.k).at(-1)[2];
+  if (y(f[0][1]) < $("bar").offsetHeight || y(u) > innerHeight - $("vers").offsetHeight - $("panel").offsetHeight) springe(p.k, f[0][1], u);
+}
 
 // ---- Lernen
 function lernen(id) {
@@ -366,11 +411,12 @@ function feld() {
   [...$("steps").children].forEach((e, i) => { e.className = i === stufe ? "on" : i < stufe ? "ok" : ""; });
   $("what").textContent = q ? wer + " auswendig aufsagen" : wer + (vs.length > 1 ? " zusammen" : " lesen") + ", noch " + (MAL - z.n) + "\u2011mal";
   $("beads").style.visibility = q ? "hidden" : ""; $("beads").textContent = ""; for (let i = 0; i < MAL; i++) $("beads").append(el("i", i < z.n ? "on" : ""));
-  const undo = btn("box", "↩", zurueck); undo.setAttribute("aria-label", "Rückgängig"); undo.disabled = !m.past?.length;
-  const e = lern.ende, naechster = lern.l[z.vers + 1];
-  $("go").replaceChildren(...(!q ? [btn("main", "Gelesen", () => { const n = gelesen(stand().z, e); weiter(n, n.teil === "allein" && n.vers > z.vers ? "Vers " + lern.l[n.vers][1] + " ist frei" : ""); }), undo]
-    : alles ? [btn("box", "Nochmal", () => weiter(abgefragt(stand().z, false, e), "Lies noch einmal")), btn("main", "Gewusst", () => weiter(abgefragt(stand().z, true, e), naechster ? (naechster[0] === b[0] ? "Vers " + naechster[1] : name(naechster[0])) + " ist frei" : "")), undo]
-    : [btn("main", "Aufdecken", () => { alles = true; feld(); malen(); }), undo]));
+  const undo = btn("box sym", null, zurueck); undo.innerHTML = PFEIL; undo.setAttribute("aria-label", "Rückgängig"); undo.disabled = !m.past?.length;
+  const e = lern.ende, naechster = lern.l[z.vers + 1], frei = naechster ? (naechster[0] === b[0] ? "Vers " + naechster[1] : name(naechster[0])) + " ist frei" : "";
+  const kann = btn("box", "Kann ich", () => weiter(ab(stand().z.vers + 1, lern.l.length), frei)); kann.setAttribute("aria-label", "Vers " + b[1] + " kann ich schon, weiter zum nächsten");
+  $("go").replaceChildren(...(!q ? [btn("main", "Gelesen", () => { const n = gelesen(stand().z, e); weiter(n, n.teil === "allein" && n.vers > z.vers ? "Vers " + lern.l[n.vers][1] + " ist frei" : ""); }), kann, undo]
+    : alles ? [btn("box", "Nochmal", () => weiter(abgefragt(stand().z, false, e), "Lies noch einmal")), btn("main", "Gewusst", () => weiter(abgefragt(stand().z, true, e), frei)), undo]
+    : [btn("main", "Aufdecken", () => { alles = true; feld(); malen(); }), kann, undo]));
   $("prog").textContent = z.vers + " von " + lern.l.length + (lern.l.length === 1 ? " Vers" : " Versen") + " gelernt";
 }
 // Gerade gelernte Verse bleiben klar, der Rest tritt zurück. Bei der Abfrage sind sie verdeckt.
@@ -395,7 +441,7 @@ function malen() {
   }
 }
 $("sw").onclick = () => {
-  if (lern) { const z = stand().z, x = lern.l[z.vers]; zeige(...x); return; }
+  if (lern) { const z = stand().z, x = lern.l[z.vers]; zeige(...x, true); return; }
   const passt = geordnet().find(([, m]) => m.z && m.a[0] <= sura && m.b[0] >= sura);
   if (passt) lernen(passt[0]); else auswahl(null, sura);
 };

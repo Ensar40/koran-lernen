@@ -11,8 +11,8 @@ export function spielerBauen({ name, folge, toene, ablegen }) {
   try { a.loop = localStorage.getItem("koran-wiederholen") === "1"; } catch (e) {}
   const laeuft = () => !!sure && !a.paused && !a.error;
   // Das Lernfeld liegt ganz unten, der Spieler darüber, eine Meldung über beiden.
-  const lage = () => { const feld = $("panel").offsetHeight, sp = $("spieler").offsetHeight; document.body.style.setProperty("--feld", feld + "px"); document.body.style.setProperty("--unten", feld + sp + "px"); };
-  const beob = new ResizeObserver(lage); beob.observe($("panel")); beob.observe($("spieler"));
+  const lage = () => { const feld = $("panel").offsetHeight + $("vers").offsetHeight, sp = $("spieler").offsetHeight; document.body.style.setProperty("--feld", feld + "px"); document.body.style.setProperty("--unten", feld + sp + "px"); };
+  const beob = new ResizeObserver(lage); beob.observe($("panel")); beob.observe($("spieler")); beob.observe($("vers"));
   const zeigen = () => {
     $("spieler").hidden = !sure; document.body.classList.toggle("spielt", !!sure); if (!sure) return;
     $("spname").textContent = name(sure); $("span").innerHTML = laeuft() ? HALT : AN; $("span").setAttribute("aria-label", laeuft() ? "Anhalten" : "Abspielen"); $("spwdh").setAttribute("aria-pressed", a.loop);

@@ -91,6 +91,13 @@ h2{font-size:20px;margin:28px 0 4px}
 #go{display:flex;gap:8px}#go .main{flex:1;min-height:52px}#go .box{min-height:52px;min-width:52px}
 #foot{display:flex;justify-content:space-between;gap:12px;color:var(--gray);font-size:14px;margin-top:8px}
 
+/* Beim Lesen: Vers abhaken */
+#vers{position:fixed;left:0;right:0;bottom:0;z-index:3;background:var(--bg);border-top:1px solid var(--line);box-shadow:0 -4px 16px #0000001a}
+#vers>div{max-width:760px;margin:0 auto;padding:8px 12px calc(8px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:8px}
+#vname{flex:1;font-weight:600;font-size:17px;line-height:1.2}#vname small{display:block;font-weight:400;font-size:14px;color:var(--gray)}
+#vers .main,#vers .box{min-height:44px;flex:none}#vers .main{min-width:112px;font-size:16px}#vers .sym,#go .sym{color:var(--ink);padding:0;min-width:44px}
+#inner{cursor:pointer}.lernt #inner{cursor:auto}.mitvers #view{padding-bottom:70px}
+
 /* Auswahl von bis */
 #sheet{position:fixed;inset:0;z-index:6;background:#0006;display:flex;align-items:flex-end;justify-content:center}
 #sheet form{background:var(--bg);width:100%;max-width:560px;max-height:100%;overflow-y:auto;border-radius:18px 18px 0 0;padding:20px 16px 24px}
@@ -151,6 +158,13 @@ body.spielt{padding-bottom:110px}
 <nav><button id="prev2" class="box" type="button">Vorige Sure</button><button id="next2" class="box" type="button">Nächste Sure</button></nav>
 </section>
 
+<section id="vers" aria-label="Vers abhaken" hidden><div>
+<span id="vname" aria-live="polite"></span>
+<button id="vrueck" class="box sym" type="button" aria-label="Abhaken rückgängig"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="M11 6l-6 6 6 6"/></svg></button>
+<button id="vkann" class="main" type="button">Kann ich</button>
+<button id="vzu" class="box sym" type="button" aria-label="Schließen"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+</div></section>
+
 <section id="panel" aria-label="Lernen" hidden><div>
 <ol id="steps"><li>Allein</li><li>Zusammen</li><li>Abfrage</li></ol>
 <button id="what" type="button" aria-live="polite"></button>
@@ -172,7 +186,7 @@ body.spielt{padding-bottom:110px}
 <button id="span" class="box" type="button" aria-label="Anhalten"></button>
 <button id="spwdh" class="box" type="button" aria-label="Sure wiederholen" aria-pressed="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3l3 3-3 3"/><path d="M4 11V9a3 3 0 0 1 3-3h13"/><path d="M7 21l-3-3 3-3"/><path d="M20 13v2a3 3 0 0 1-3 3H4"/></svg></button>
 <a id="spholen" class="box" target="_blank" rel="noopener" aria-label="Aufnahme öffnen und in Dateien sichern"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="M7 11l5 5 5-5"/><path d="M5 20h14"/></svg></a>
-<button id="spzu" class="box" type="button" aria-label="Schließen">✕</button></div>
+<button id="spzu" class="box" type="button" aria-label="Schließen"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
 <div id="spzeit"><span id="spjetzt">0:00</span><input id="sport" type="range" min="0" max="1000" value="0" aria-label="Stelle in der Aufnahme"><span id="spende"></span></div>
 <p id="spfehler" hidden>Ohne Internet spielt hier nur eine Aufnahme, die auf dem Gerät liegt. <button id="speigen" type="button">Datei für diese Sure wählen</button> <a target="_blank" rel="noopener">Apple Podcasts</a></p><input id="tondatei" type="file" accept="audio/*,.mp3,.m4a" hidden>
 </div></section>

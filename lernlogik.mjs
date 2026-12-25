@@ -6,6 +6,9 @@ export const KETTE = 5;   // so viele Verse werden höchstens zusammen gelesen
 // start: erster Vers des Abschnitts, vers: der neue Vers, teil: "allein" | "zusammen" | "abfrage", n: schon gelesen
 export const neu = (vers = 0) => ({ start: vers, vers, teil: "allein", n: 0 });
 
+// Alles vor Vers v ist schon gekonnt, es geht mit v allein weiter. null heißt: alles gelernt.
+export const ab = (v, laenge) => v >= laenge ? null : neu(v);
+
 // Verse, die gerade dran sind: [erster, letzter]
 export const bereich = z => z.teil === "allein" ? [z.vers, z.vers] : [Math.max(z.start, z.vers - KETTE + 1), z.vers];
 
