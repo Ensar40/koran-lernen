@@ -1,7 +1,7 @@
 <!DOCTYPE html><html lang="de"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self' blob: data:; connect-src 'self'; worker-src 'self' blob:; manifest-src 'self'; base-uri 'none'; form-action 'none'">
-<meta name="robots" content="noindex">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self' blob: data:; connect-src 'self'; media-src https://podcasts.qurancentral.com blob:; worker-src 'self' blob:; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="robots" content="noindex"><meta name="referrer" content="no-referrer">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Koran lernen">
 <link rel="manifest" href="./manifest.json"><link rel="apple-touch-icon" href="./symbol-180.png"><link rel="icon" href="./symbol-192.png">
 <title>Koran lernen</title>
@@ -49,7 +49,7 @@ h2{font-size:20px;margin:28px 0 4px}
 #filter{display:flex;gap:4px;padding:4px;border-radius:12px;background:var(--paper);margin:0 0 6px}
 #filter button{flex:1;min-height:40px;border-radius:9px;font-size:15px;font-weight:600;color:var(--gray)}
 #filter button[aria-pressed=true]{background:var(--bg);color:var(--ink);box-shadow:0 0 0 1px var(--line)}
-a.box{display:flex;align-items:center;justify-content:center;text-decoration:none;color:var(--green)}
+.box.hoer,#hoer .box{display:flex;align-items:center;justify-content:center;color:var(--green)}
 .acts .hoer{flex:1 1 100%}
 #hoer .box{padding:0;min-width:40px;min-height:40px}
 
@@ -104,7 +104,18 @@ select{width:100%;min-height:48px;border:1px solid var(--line);border-radius:10p
 #toast span{flex:1}#toast button{font-weight:600;min-height:40px;padding:0 8px;text-decoration:underline}
 #start{border:2px solid var(--green);border-radius:14px;padding:14px;margin:16px 0}#start b{font-size:18px}#start p{margin:4px 0 0;color:var(--gray)}
 #lager{margin-top:16px}#lager .acts{margin:0}#lager .acts>*{flex:1 1 150px;min-height:48px}
-#bar{padding-top:env(safe-area-inset-top)}#home{padding-top:calc(20px + env(safe-area-inset-top));padding-bottom:calc(60px + env(safe-area-inset-bottom))}#panel>div{padding-bottom:calc(16px + env(safe-area-inset-bottom))}#toast{bottom:calc(20px + env(safe-area-inset-bottom))}
+#bar{padding-top:env(safe-area-inset-top)}#home{padding-top:calc(20px + env(safe-area-inset-top));padding-bottom:calc(60px + env(safe-area-inset-bottom))}#panel>div{padding-bottom:calc(16px + env(safe-area-inset-bottom))}#toast{bottom:calc(20px + env(safe-area-inset-bottom) + var(--unten,0px))}
+/* Abspielen: liegt unten, im Lernmodus über dem Lernfeld */
+#spieler{position:fixed;left:0;right:0;bottom:var(--feld,0px);z-index:4;background:var(--bg);border-top:1px solid var(--line);box-shadow:0 -4px 16px #0000001a}
+#spieler>div{max-width:760px;margin:0 auto;padding:8px 12px calc(8px + env(safe-area-inset-bottom))}.lernt #spieler>div{padding-bottom:8px}
+#spreihe{display:flex;align-items:center;gap:6px}#spname{flex:1;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#spreihe .box{flex:none;padding:0;width:42px;display:flex;align-items:center;justify-content:center}#spreihe .box[aria-pressed=true]{background:var(--green);border-color:var(--green);color:var(--on)}
+#spzeit{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--gray);font-variant-numeric:tabular-nums}#spzeit input{flex:1;height:32px;margin:0;accent-color:var(--green)}
+#spfehler{margin:4px 0;font-size:14px}#spfehler a,#spfehler button{color:var(--green);text-decoration:underline;min-height:40px;margin-right:12px;display:inline-flex;align-items:center}
+#toene{width:100%;min-height:48px;margin-top:8px}
+@media(max-height:480px){.lernt #spzeit{display:none}}
+#spreihe #span{background:var(--green);border-color:var(--green);color:var(--on)}a.box{color:inherit}@media(max-width:350px){#spzur{display:none!important}}
+body.spielt{padding-bottom:110px}
 </style></head><body>
 
 <main id="home">
@@ -113,10 +124,10 @@ select{width:100%;min-height:48px;border:1px solid var(--line);border-radius:10p
 <h2>Meine Abschnitte</h2>
 <div id="secs"><p class="note">Lädt …</p></div>
 <button id="neu" class="box" type="button">Neuer Abschnitt</button>
-<div id="lager"><div class="acts"><button id="paket" class="box" type="button">Paket laden</button><button id="sicherung" class="box" type="button" hidden>Sicherung speichern</button></div><p id="lagerstand" class="note" role="status"></p><input id="datei" type="file" hidden></div>
+<div id="lager"><div class="acts"><button id="paket" class="box" type="button">Paket laden</button><button id="sicherung" class="box" type="button" hidden>Sicherung speichern</button></div><button id="toene" class="box" type="button" hidden>Eigene Aufnahmen laden</button><p id="lagerstand" class="note" role="status"></p><input id="datei" type="file" hidden><input id="tondateien" type="file" accept="audio/*,.mp3,.m4a" multiple hidden></div>
 <div id="pinteil" hidden><h2>Angepinnt</h2><div id="pins"></div></div>
 <h2>Alle Suren</h2>
-<p class="note">Kreis: kann ich. Nadel: oben anpinnen. Kopfhörer: al-Hosari nach Warsh in Apple Podcasts.</p>
+<p class="note">Kreis: kann ich. Nadel: oben anpinnen. Kopfhörer: al-Hosari nach Warsh. Ohne Internet spielen nur eigene, geladene Aufnahmen.</p>
 <div id="filter"><button type="button" data-f="alle">Alle</button><button type="button" data-f="kann">Abgehakt</button><button type="button" data-f="offen">Offen</button></div>
 <p id="leer" class="note" hidden>Noch keine Sure abgehakt.</p>
 <div id="suras"></div>
@@ -155,6 +166,16 @@ select{width:100%;min-height:48px;border:1px solid var(--line);border-radius:10p
 <p id="sum"></p>
 <div class="acts"><button class="main" type="submit">Lernen</button><button id="no" class="box" type="button">Abbrechen</button></div>
 </form></div>
+<section id="spieler" aria-label="Al-Hosari" hidden><div>
+<div id="spreihe"><span id="spname"></span>
+<button id="spzur" class="box" type="button" aria-label="10 Sekunden zurück">−10</button>
+<button id="span" class="box" type="button" aria-label="Anhalten"></button>
+<button id="spwdh" class="box" type="button" aria-label="Sure wiederholen" aria-pressed="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3l3 3-3 3"/><path d="M4 11V9a3 3 0 0 1 3-3h13"/><path d="M7 21l-3-3 3-3"/><path d="M20 13v2a3 3 0 0 1-3 3H4"/></svg></button>
+<a id="spholen" class="box" target="_blank" rel="noopener" aria-label="Aufnahme öffnen und in Dateien sichern"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="M7 11l5 5 5-5"/><path d="M5 20h14"/></svg></a>
+<button id="spzu" class="box" type="button" aria-label="Schließen">✕</button></div>
+<div id="spzeit"><span id="spjetzt">0:00</span><input id="sport" type="range" min="0" max="1000" value="0" aria-label="Stelle in der Aufnahme"><span id="spende"></span></div>
+<p id="spfehler" hidden>Ohne Internet spielt hier nur eine Aufnahme, die auf dem Gerät liegt. <button id="speigen" type="button">Datei für diese Sure wählen</button> <a target="_blank" rel="noopener">Apple Podcasts</a></p><input id="tondatei" type="file" accept="audio/*,.mp3,.m4a" hidden>
+</div></section>
 <div id="toast" role="status" hidden><span></span><button type="button">Rückgängig</button></div>
 
 <script>

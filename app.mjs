@@ -1,6 +1,7 @@
 import { MAL, neu, bereich, gelesen, abgefragt } from "./lernlogik.mjs";
 import { umbruch } from "./umbruch.mjs";
 import * as lager from "./lager.mjs";
+import { spielerBauen } from "./spieler.mjs";
 
 // Das PDF lädt man einmal vom eigenen Gerät hinein, es liegt danach in der IndexedDB. verse.json: Lage jeder Zeile und jedes Verses, in Zehntausendstel der PDF-Seite.
 // zeilen: [Seite, oben, unten, links, rechts]; suren: { n Name, k Kopfzeile, a erste Zeile, v: [[Zeile, linke Kante des Verszeichens]] }.
@@ -20,7 +21,9 @@ const FOLGEN = "7497236517576456497147256427247807617307076587287797467526617787
 const folgeVon = s => "https://podcasts.apple.com/podcast/id1546238736?i=" + (ANDERE[s] || "1000503310" + FOLGEN.slice(s * 3 - 3, s * 3));
 const svg = d => '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + "</svg>";
 const HOEREN = svg('<path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3.5" y="14" width="4" height="6" rx="1.5"/><rect x="16.5" y="14" width="4" height="6" rx="1.5"/>'), HAKEN = svg('<path d="M6.5 12.5l3.5 3.5 7.5-8"/>'), NADEL = svg('<path class="f" d="M9 4h6l-1 6 3 3v2H7v-2l3-3z"/><path d="M12 15v5"/>');
-const hoerLink = (s, c, text) => { const a = el("a", c, text); a.href = folgeVon(s); a.target = "_blank"; a.rel = "noopener"; if (!text) { a.innerHTML = HOEREN; a.setAttribute("aria-label", suren[s - 1].n + " von al-Hosari in Apple Podcasts anhören"); } return a; };
+const hoerLink = (s, c, text) => { const b = btn(c, text, () => spieler.start(s)); if (!text) { b.innerHTML = HOEREN; b.setAttribute("aria-label", suren[s - 1].n + " von al-Hosari anhören"); } return b; };
+
+const spieler = spielerBauen({ name: s => suren[s - 1].n, folge: folgeVon, toene: lager.toene, ablegen: (s, f) => tonAblegen(s, f) });
 
 // ---- Verse. s und v zählen ab 1.
 const nV = s => suren[s - 1].v.length;
@@ -59,6 +62,16 @@ function speicherStart() {
   try { const d = JSON.parse(localStorage.getItem(LOKAL) || "null"); if (d) uebernehmen(d); } catch (e) {}
   bereit = "lokal"; markenDa = true;
 }
+// Jeder Tipp aufs Widget öffnet in Safari ein neues Fenster. Damit ein altes den neueren Stand nicht überschreibt, übernimmt es ihn, sobald er sich ändert.
+let gelesenAls = null;
+function abgleichFenster() {
+  let t = null; try { t = localStorage.getItem(LOKAL); } catch (e) { return; }
+  if (!t || t === JSON.stringify(allesAls()) || t === gelesenAls) return;
+  gelesenAls = t; try { uebernehmen(JSON.parse(t)); } catch (e) { return; }
+  auf.clear(); alles = false; if (lern) { if (stand()?.z) lernen(lern.id); else sicht(false); } else if ($("view").hidden) uebersicht(); else { titel(); surenliste(); }
+}
+addEventListener("storage", e => { if (e.key === LOKAL) abgleichFenster(); });
+addEventListener("pageshow", abgleichFenster); document.addEventListener("visibilitychange", () => { if (!document.hidden) abgleichFenster(); });
 
 // ---- Stand aus dem Widget. Es gibt ihn im Link mit: #w-<Sure>-<Verse>, dann weitere Paare. Zurück zum Widget geht nichts.
 let ausWidget = null;
@@ -387,15 +400,15 @@ $("sw").onclick = () => {
   if (passt) lernen(passt[0]); else auswahl(null, sura);
 };
 
-// ---- Start. #s74 oder #s74-5 öffnet eine Stelle, #w-74-5 dasselbe mit dem Stand aus dem Widget, #lernen den aktuellen Abschnitt im Lernmodus.
+// ---- Start. #s74 oder #s74-5 öffnet eine Stelle, #w-74-5 dasselbe mit dem Stand aus dem Widget, #h-74-5 zusätzlich mit al-Hosari, #lernen den aktuellen Abschnitt im Lernmodus.
 // #lernen-74 kam vom ersten Widget und öffnet die Sure jetzt auch nur zum Lesen.
 function weg2() {
   let m = location.hash.match(/^#s(\d+)(?:-(\d+))?$/);
   if (m && suren[m[1] - 1]) { zeige(+m[1], Math.min(+m[2] || 1, nV(+m[1]))); return; }
-  m = location.hash.match(/^#w((?:-\d+-\d+)+)$/);
+  m = location.hash.match(/^#[wh]((?:-\d+-\d+)+)$/);
   if (m) {
-    const z = m[1].slice(1).split("-").map(Number), k = {}; for (let i = 0; i < z.length; i += 2) if (suren[z[i] - 1]) k[z[i]] = Math.min(z[i + 1], nV(z[i]));
-    if (suren[z[0] - 1]) { ausWidget = [z[0], k]; abgleich(); zeige(z[0], k[z[0]] < nV(z[0]) ? k[z[0]] + 1 : 1, k[z[0]] < nV(z[0])); return; }
+    const hoeren = location.hash[1] === "h", z = m[1].slice(1).split("-").map(Number), k = {}; for (let i = 0; i < z.length; i += 2) if (suren[z[i] - 1]) k[z[i]] = Math.min(z[i + 1], nV(z[i]));
+    if (suren[z[0] - 1]) { ausWidget = [z[0], k]; abgleich(); zeige(z[0], k[z[0]] < nV(z[0]) ? k[z[0]] + 1 : 1, k[z[0]] < nV(z[0])); if (hoeren) spieler.start(z[0]); return; }
   }
   m = location.hash.match(/^#lernen-(\d+)$/);
   if (m && suren[m[1] - 1]) { zeige(+m[1]); return; }
@@ -424,11 +437,23 @@ $("sicherung").onclick = async () => {
   try { if (await lager.sichern(allesAls())) { try { localStorage.setItem("koran-gesichert", Date.now()); } catch (e) {} lagerZeigen(); } }
   catch (e) { if (e.name !== "AbortError") toast("Die Sicherung ließ sich nicht speichern."); }
 };
+// ---- Eigene Aufnahmen
+async function tonAblegen(s, f) {
+  try { await lager.tonAblegen(s, f); lagerZeigen(); return true; }
+  catch (e) { toast(e?.name === "QuotaExceededError" ? "Auf dem Gerät ist nicht genug Platz für die Aufnahme." : "Die Aufnahme ließ sich nicht ablegen."); return false; }
+}
+$("toene").onclick = () => $("tondateien").click();
+$("tondateien").onchange = async () => {
+  const fs = [...$("tondateien").files], offen = []; let n = 0; $("tondateien").value = ""; if (!fs.length) return; $("toene").disabled = true;
+  for (const f of fs) { const s = lager.sureAus(f.name); $("lagerstand").textContent = "Aufnahme " + (n + offen.length + 1) + " von " + fs.length + " wird abgelegt …"; if (!s) offen.push(f.name); else if (await tonAblegen(s, f)) n++; else break; }
+  $("toene").disabled = false; lagerZeigen();
+  if (n || offen.length) toast((n === 1 ? "1 Aufnahme" : n + " Aufnahmen") + " auf dem Gerät." + (offen.length ? " Ohne Nummer der Sure im Namen: " + offen.slice(0, 2).join(", ") + (offen.length > 2 ? " und " + (offen.length - 2) + " weitere" : "") + "." : ""));
+};
 async function lagerZeigen() {
-  const an = await lager.offline(); $("sicherung").hidden = !lager.da; $("start").hidden = lager.da; if (lager.da) $("pinteil").before($("lager")); else $("start").after($("lager"));
+  const an = await lager.offline(); $("sicherung").hidden = $("toene").hidden = !lager.da; $("start").hidden = lager.da; if (lager.da) $("pinteil").before($("lager")); else $("start").after($("lager"));
   let wann = 0; try { wann = +localStorage.getItem("koran-gesichert"); } catch (e) {}
-  $("lagerstand").textContent = !lager.da ? "" : (an ? "Alles ist auf diesem Gerät, du kannst offline lernen." : "Die App wird noch auf dem Gerät gespeichert. Lass sie kurz mit Internet offen.") + (wann ? " Letzte Sicherung: " + new Date(wann).toLocaleDateString("de-DE") + "." : "");
+  $("lagerstand").textContent = !lager.da ? "" : (an ? "Alles ist auf diesem Gerät, du kannst offline lernen." : "Die App wird noch auf dem Gerät gespeichert. Lass sie kurz mit Internet offen.") + (lager.da && lager.toene.size ? " Aufnahmen auf dem Gerät: " + lager.toene.size + " von 114." : "") + (wann ? " Letzte Sicherung: " + new Date(wann).toLocaleDateString("de-DE") + "." : "");
   $("paket").className = lager.da ? "box" : "main"; $("paket").textContent = lager.da ? "Paket laden" : "Paket auswählen";
 }
-speicherStart(); await lager.pdf().catch(() => {}); uebersicht(); weg2(); abgleich(); lagerZeigen(); lager.bereitWenn(lagerZeigen);
+speicherStart(); await Promise.all([lager.pdf().catch(() => {}), lager.toeneLaden().catch(() => {})]); uebersicht(); weg2(); abgleich(); lagerZeigen(); lager.bereitWenn(lagerZeigen, () => !spieler.laeuft() && $("sheet").hidden);
 if (lager.da) holen().catch(() => {});

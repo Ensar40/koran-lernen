@@ -14,6 +14,18 @@ export async function pdfAblegen(bytes) {
   await tun("readwrite", s => s.put(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), "pdf")); da = true;
   navigator.storage?.persist?.().catch(() => {});
 }
+// Eigene Aufnahmen, je Sure eine Datei unter "ton-<Sure>". toene hält nur Verweise, damit der Tipp auf den Kopfhörer ohne Warten startet.
+export const toene = new Map();
+export async function toeneLaden() {
+  const [k, v] = await Promise.all(["getAllKeys", "getAll"].map(f => tun("readonly", s => s[f](IDBKeyRange.bound("ton-", "ton-\uffff")))));
+  k.forEach((n, i) => toene.set(+n.slice(4), v[i]));
+}
+export async function tonAblegen(s, file) { await tun("readwrite", st => st.put(file, "ton-" + s)); toene.set(s, await tun("readonly", st => st.get("ton-" + s))); navigator.storage?.persist?.().catch(() => {}); }
+// Nummer der Sure aus dem Dateinamen: zuerst drei Ziffern (074), sonst die erste Zahl von 1 bis 114. 0 heißt: nicht erkannt.
+export function sureAus(name) {
+  const n = name.replace(/\.[a-z0-9]+$/i, ""), gut = z => z >= 1 && z <= 114, drei = [...n.matchAll(/(?<!\d)\d{3}(?!\d)/g)].map(m => +m[0]).filter(gut), alle = [...n.matchAll(/(?<!\d)\d{1,2}(?!\d)/g)].map(m => +m[0]).filter(gut);
+  return drei[0] || alle[0] || 0;
+}
 // Liest ein Paket oder die reine PDF.
 export async function lesen(file) {
   const b = new Uint8Array(await file.arrayBuffer());
@@ -30,4 +42,10 @@ export async function sichern(stand) {
   const a = document.createElement("a"); a.href = URL.createObjectURL(f); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); return true;
 }
 export const offline = async () => { try { return !!(await navigator.serviceWorker?.getRegistration())?.active; } catch (e) { return false; } };
-export function bereitWenn(f) { if (!navigator.serviceWorker) return; navigator.serviceWorker.register("./sw.js").then(() => navigator.serviceWorker.ready).then(f, () => {}); }
+// Meldet den Service Worker an. Kommt gleich nach dem Öffnen eine neue Fassung, lädt die Seite einmal neu, sonst gilt sie ab dem nächsten Öffnen.
+export function bereitWenn(f, darf) {
+  const sw = navigator.serviceWorker; if (!sw) return;
+  const alt = !!sw.controller, seit = Date.now(); let einmal = false;
+  sw.addEventListener("controllerchange", () => { if (alt && !einmal && Date.now() - seit < 15000 && darf()) { einmal = true; location.reload(); } });
+  sw.register("./sw.js").then(() => sw.ready).then(f, () => {});
+}
