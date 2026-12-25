@@ -42,10 +42,16 @@ export async function sichern(stand) {
   const a = document.createElement("a"); a.href = URL.createObjectURL(f); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); return true;
 }
 export const offline = async () => { try { return !!(await navigator.serviceWorker?.getRegistration())?.active; } catch (e) { return false; } };
-// Meldet den Service Worker an. Kommt gleich nach dem Öffnen eine neue Fassung, lädt die Seite einmal neu, sonst gilt sie ab dem nächsten Öffnen.
-export function bereitWenn(f, darf) {
+// Meldet den Service Worker an und sucht bei jedem Öffnen und Zurückkommen nach einer neuen Fassung. Ist sie gleich da, lädt die Seite einmal neu, sonst fragt melden().
+export function bereitWenn(f, darf, melden) {
   const sw = navigator.serviceWorker; if (!sw) return;
-  const alt = !!sw.controller, seit = Date.now(); let einmal = false;
-  sw.addEventListener("controllerchange", () => { if (alt && !einmal && Date.now() - seit < 15000 && darf()) { einmal = true; location.reload(); } });
-  sw.register("./sw.js").then(() => sw.ready).then(f, () => {});
+  let alt = !!sw.controller, seit = Date.now(), einmal = false;
+  sw.addEventListener("controllerchange", () => {
+    if (!alt) { alt = true; return; }
+    if (einmal) return; if (Date.now() - seit < 15000 && darf()) { einmal = true; location.reload(); } else melden();
+  });
+  sw.register("./sw.js", { updateViaCache: "none" }).then(r => {
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) { seit = Date.now(); r.update().catch(() => {}); } });
+    return sw.ready;
+  }).then(f, () => {});
 }

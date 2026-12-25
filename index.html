@@ -77,26 +77,27 @@ h2{font-size:20px;margin:28px 0 4px}
 .night .rest{fill:#1b1b1b;fill-opacity:.62}.night .zu{fill:#1b1b1b;fill-opacity:.86}.night .dran{fill:#72cfa2;fill-opacity:.08}.night .deck{fill:#2b4239}
 #view nav{display:flex;gap:12px;max-width:760px;margin:0 auto;padding:16px 16px 40px}
 #view nav .box{flex:1;min-height:52px}
-.lernt #view nav{display:none}.lernt #pages{padding-bottom:260px}
+.lernt #view nav{display:none}.lernt #pages{padding-bottom:290px}
 
 /* Lernfeld unten */
 #panel{position:fixed;left:0;right:0;bottom:0;z-index:3;background:var(--bg);border-top:1px solid var(--line);box-shadow:0 -4px 16px #0000001a}
-#panel>div{max-width:760px;margin:0 auto;padding:10px 16px 16px}
+#panel>div{max-width:760px;margin:0 auto;padding:12px 16px 20px}
 #steps{display:flex;gap:6px;margin:0;padding:0;list-style:none;font-size:13px;color:var(--gray)}
 #steps li{flex:1;border-top:4px solid var(--line);padding-top:4px}
 #steps li.on{border-color:var(--green);color:var(--ink);font-weight:600}#steps li.ok{border-color:var(--green)}
-#what{display:block;width:100%;text-align:start;font-weight:600;font-size:18px;min-height:40px;margin-top:4px}
-#beads{display:flex;gap:6px;margin:2px 0 10px}
+#what{display:block;width:100%;text-align:start;font-weight:600;font-size:18px;min-height:44px}
+#beads{display:flex;gap:6px;margin:6px 0 16px}
 #beads i{flex:1;height:10px;border-radius:5px;background:var(--line)}#beads i.on{background:var(--green)}
-#go{display:flex;gap:8px}#go .main{flex:1;min-height:52px}#go .box{min-height:52px;min-width:52px}
-#foot{display:flex;justify-content:space-between;gap:12px;color:var(--gray);font-size:14px;margin-top:8px}
+#go{display:flex;gap:12px}#go .main{flex:1;min-height:52px}#go .box{min-height:52px;min-width:104px}
+#foot{display:flex;justify-content:space-between;gap:12px;color:var(--gray);font-size:14px;margin-top:12px}
 
 /* Beim Lesen: Vers abhaken */
 #vers{position:fixed;left:0;right:0;bottom:0;z-index:3;background:var(--bg);border-top:1px solid var(--line);box-shadow:0 -4px 16px #0000001a}
-#vers>div{max-width:760px;margin:0 auto;padding:8px 12px calc(8px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:8px}
+#vers>div{max-width:760px;margin:0 auto;padding:14px 16px calc(14px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:14px}
 #vname{flex:1;font-weight:600;font-size:17px;line-height:1.2}#vname small{display:block;font-weight:400;font-size:14px;color:var(--gray)}
-#vers .main,#vers .box{min-height:44px;flex:none}#vers .main{min-width:112px;font-size:16px}#vers .sym,#go .sym{color:var(--ink);padding:0;min-width:44px}
-#inner{cursor:pointer}.lernt #inner{cursor:auto}.mitvers #view{padding-bottom:70px}
+#vers .main,#vers .box{min-height:48px;flex:none}#vers .main{min-width:120px}#vers .sym,#kopf .sym{color:var(--ink);padding:0;min-width:48px;flex:none}
+#kopf{display:flex;align-items:center;gap:12px;min-height:48px;margin-top:8px}
+#inner{cursor:pointer}.lernt #inner{cursor:auto}.mitvers #view{padding-bottom:84px}
 
 /* Auswahl von bis */
 #sheet{position:fixed;inset:0;z-index:6;background:#0006;display:flex;align-items:flex-end;justify-content:center}
@@ -111,7 +112,7 @@ select{width:100%;min-height:48px;border:1px solid var(--line);border-radius:10p
 #toast span{flex:1}#toast button{font-weight:600;min-height:40px;padding:0 8px;text-decoration:underline}
 #start{border:2px solid var(--green);border-radius:14px;padding:14px;margin:16px 0}#start b{font-size:18px}#start p{margin:4px 0 0;color:var(--gray)}
 #lager{margin-top:16px}#lager .acts{margin:0}#lager .acts>*{flex:1 1 150px;min-height:48px}
-#bar{padding-top:env(safe-area-inset-top)}#home{padding-top:calc(20px + env(safe-area-inset-top));padding-bottom:calc(60px + env(safe-area-inset-bottom))}#panel>div{padding-bottom:calc(16px + env(safe-area-inset-bottom))}#toast{bottom:calc(20px + env(safe-area-inset-bottom) + var(--unten,0px))}
+#bar{padding-top:env(safe-area-inset-top)}#home{padding-top:calc(20px + env(safe-area-inset-top));padding-bottom:calc(60px + env(safe-area-inset-bottom))}#panel>div{padding-bottom:calc(20px + env(safe-area-inset-bottom))}#toast{bottom:calc(20px + env(safe-area-inset-bottom) + var(--unten,0px))}
 /* Abspielen: liegt unten, im Lernmodus über dem Lernfeld */
 #spieler{position:fixed;left:0;right:0;bottom:var(--feld,0px);z-index:4;background:var(--bg);border-top:1px solid var(--line);box-shadow:0 -4px 16px #0000001a}
 #spieler>div{max-width:760px;margin:0 auto;padding:8px 12px calc(8px + env(safe-area-inset-bottom))}.lernt #spieler>div{padding-bottom:8px}
@@ -161,13 +162,12 @@ body.spielt{padding-bottom:110px}
 <section id="vers" aria-label="Vers abhaken" hidden><div>
 <span id="vname" aria-live="polite"></span>
 <button id="vrueck" class="box sym" type="button" aria-label="Abhaken rückgängig"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="M11 6l-6 6 6 6"/></svg></button>
-<button id="vkann" class="main" type="button">Kann ich</button>
-<button id="vzu" class="box sym" type="button" aria-label="Schließen"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+<button id="vkann" class="main" type="button">Weiter</button>
 </div></section>
 
 <section id="panel" aria-label="Lernen" hidden><div>
 <ol id="steps"><li>Allein</li><li>Zusammen</li><li>Abfrage</li></ol>
-<button id="what" type="button" aria-live="polite"></button>
+<div id="kopf"><button id="what" type="button" aria-live="polite"></button><button id="lrueck" class="box sym" type="button" aria-label="Rückgängig"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="M11 6l-6 6 6 6"/></svg></button></div>
 <div id="beads" aria-hidden="true"></div>
 <div id="go"></div>
 <div id="foot"><span id="prog"></span><span id="news" role="status"></span></div>

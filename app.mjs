@@ -20,7 +20,7 @@ const { seiten, zeilen, suren } = G;
 const FOLGEN = "749723651757645649714725642724780761730707658728779746752661778760663735706643722743704716754753703781710762650769747740726776771700768727000652736783737755734739697702729657659000717738655751742660644745699777701654666758705720763664766656653767764759648744646647732712773708782733772770756718784715750748711665731765774662741775709713719721", ANDERE = { 47: 1000523782072, 60: 1000523781966 };
 const folgeVon = s => "https://podcasts.apple.com/podcast/id1546238736?i=" + (ANDERE[s] || "1000503310" + FOLGEN.slice(s * 3 - 3, s * 3));
 const svg = d => '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + "</svg>";
-const PFEIL = svg('<path d="M19 12H5"/><path d="M11 6l-6 6 6 6"/>'), HOEREN = svg('<path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3.5" y="14" width="4" height="6" rx="1.5"/><rect x="16.5" y="14" width="4" height="6" rx="1.5"/>'), HAKEN = svg('<path d="M6.5 12.5l3.5 3.5 7.5-8"/>'), NADEL = svg('<path class="f" d="M9 4h6l-1 6 3 3v2H7v-2l3-3z"/><path d="M12 15v5"/>');
+const HOEREN = svg('<path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3.5" y="14" width="4" height="6" rx="1.5"/><rect x="16.5" y="14" width="4" height="6" rx="1.5"/>'), HAKEN = svg('<path d="M6.5 12.5l3.5 3.5 7.5-8"/>'), NADEL = svg('<path class="f" d="M9 4h6l-1 6 3 3v2H7v-2l3-3z"/><path d="M12 15v5"/>');
 const hoerLink = (s, c, text) => { const b = btn(c, text, () => spieler.start(s)); if (!text) { b.innerHTML = HOEREN; b.setAttribute("aria-label", suren[s - 1].n + " von al-Hosari anhören"); } return b; };
 
 const spieler = spielerBauen({ name: s => suren[s - 1].n, folge: folgeVon, toene: lager.toene, ablegen: (s, f) => tonAblegen(s, f) });
@@ -120,8 +120,8 @@ function weg(id) {
   toast("Abschnitt gelöscht.", () => { setSec(id, m); if (war) { aktiv = null; setAktiv(id); } uebersicht(); });
 }
 let toastT;
-function toast(s, undo) {
-  $("toast").firstElementChild.textContent = s; $("toast").lastElementChild.hidden = !undo; $("toast").lastElementChild.onclick = () => { $("toast").hidden = true; undo(); };
+function toast(s, undo, wort = "Rückgängig") {
+  $("toast").firstElementChild.textContent = s; $("toast").lastElementChild.hidden = !undo; $("toast").lastElementChild.textContent = wort; $("toast").lastElementChild.onclick = () => { $("toast").hidden = true; undo(); };
   $("toast").hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { $("toast").hidden = true; }, undo ? 8000 : 5000);
 }
 
@@ -334,7 +334,7 @@ function titel() {
 $("prev").onclick = $("prev2").onclick = () => zeige(sura - 1); $("next").onclick = $("next2").onclick = () => zeige(sura + 1);
 $("back").onclick = () => { sicht(false); adresse("#alle"); };
 
-// ---- Beim Lesen abhaken. Unten steht der nächste Vers, ein Tipp in den Text wählt einen anderen. Gelernt wird der Reihe nach, "Kann ich" gilt deshalb bis zu diesem Vers.
+// ---- Beim Lesen abhaken. Unten steht der nächste Vers, ein Tipp in den Text wählt einen anderen. Gelernt wird der Reihe nach, "Weiter" gilt deshalb bis zu diesem Vers. Noch ein Tipp auf den gewählten Vers blendet die Leiste aus.
 const versBei = (x, y, k) => {
   for (let s = 1; s <= 114; s++) { const S = suren[s - 1]; if (zeilen[S.v.at(-1)[0]][0] < quelle[0] || zeilen[S.k][0] > quelle[1]) continue;
     for (let v = 1; v <= nV(s); v++) if (flaechen(s, v).some(([p, o, u, l, r]) => p === k && y >= o && y <= u && x >= l && x <= r)) return [s, v]; }
@@ -343,7 +343,7 @@ const versBei = (x, y, k) => {
 $("inner").addEventListener("click", e => {
   if (lern) return; const p = pages.find(q => q.el.contains(e.target)); if (!p) return;
   const r = p.el.getBoundingClientRect(), [l, re] = kante(p.k), x = versBei(l + (e.clientX - r.left) / r.width * (re - l), p.o + (e.clientY - r.top) / r.height * (p.u - p.o), p.k);
-  if (x) { merk = x; versAn = true; leiste(); malen(); }
+  if (!x) return; versAn = !(versAn && merk && vor(merk, x) === 0); merk = versAn ? x : null; leiste(); malen();
 });
 // Der Vers der Leiste: { x: [Sure, Vers], id und m des Abschnitts, i Stelle darin, da: so viele sind gelernt }.
 function versJetzt() {
@@ -358,7 +358,7 @@ function leiste() {
   const j = !lern && versAn && !$("view").hidden && versJetzt(); $("vers").hidden = !j; document.body.classList.toggle("mitvers", !!j); if (!j) return;
   const [s, v] = j.x, kann = j.i < j.da, n = gelernt(s);
   $("vname").textContent = (s === sura ? "" : name(s) + ", ") + (j.i > j.da ? "bis Vers " : "Vers ") + v; $("vname").textContent = $("vname").textContent.replace(/^b/, "B");
-  $("vname").append(el("small", "", kann ? "gelernt" : n + " von " + nV(s) + " gelernt")); $("vkann").textContent = kann ? "Neu ab hier" : "Kann ich"; $("vkann").className = kann ? "box" : "main"; $("vrueck").disabled = !schritte.length;
+  $("vname").append(el("small", "", kann ? "gelernt" : j.i > j.da ? "als gelernt abhaken" : n + " von " + nV(s) + " gelernt")); $("vkann").textContent = kann ? "Neu ab hier" : "Weiter"; $("vkann").className = kann ? "box" : "main"; $("vrueck").hidden = !schritte.length;
 }
 $("vkann").onclick = () => {
   if (bereit === "wait" || bereit === "slow") { toast("Deine Abschnitte laden noch."); return; }
@@ -371,7 +371,6 @@ $("vkann").onclick = () => {
   if (n >= l.length) toast("Geschafft: " + spanne(m.a, m.b) + " ist gelernt.");
 };
 $("vrueck").onclick = () => { const t = schritte.pop(); if (!t) return; setSec(t.id, t.m); if (t.marken !== marken) markiere(t.marken); merk = t.x; titel(); malen(); sichtbar(); };
-$("vzu").onclick = () => { versAn = false; merk = null; leiste(); malen(); };
 // Nur scrollen, wenn der gewählte Vers nicht schon ganz zu sehen ist.
 function sichtbar() {
   const f = flaechen(...merk), p = pages.find(q => q.k === f[0]?.[0]); if (!p) return;
@@ -392,7 +391,7 @@ function hin() {
   const z = stand()?.z; if (!z) return; const f = dran(z).flatMap(x => flaechen(...x)), p = f[0][0], g = f.filter(x => x[0] === p);
   springe(p, g[0][1], g.at(-1)[2]);
 }
-$("what").onclick = hin;
+$("what").onclick = hin; $("lrueck").onclick = () => zurueck();
 function weiter(z, text) {
   const m = stand(), past = [...(m.past || []), m.z].slice(-15), teil = m.z.teil, v = m.z.vers;
   setSec(lern.id, { ...m, z, past, at: Date.now() }); auf.clear(); alles = false; $("news").textContent = text || "";
@@ -411,12 +410,12 @@ function feld() {
   [...$("steps").children].forEach((e, i) => { e.className = i === stufe ? "on" : i < stufe ? "ok" : ""; });
   $("what").textContent = q ? wer + " auswendig aufsagen" : wer + (vs.length > 1 ? " zusammen" : " lesen") + ", noch " + (MAL - z.n) + "\u2011mal";
   $("beads").style.visibility = q ? "hidden" : ""; $("beads").textContent = ""; for (let i = 0; i < MAL; i++) $("beads").append(el("i", i < z.n ? "on" : ""));
-  const undo = btn("box sym", null, zurueck); undo.innerHTML = PFEIL; undo.setAttribute("aria-label", "Rückgängig"); undo.disabled = !m.past?.length;
+  $("lrueck").hidden = !m.past?.length;
   const e = lern.ende, naechster = lern.l[z.vers + 1], frei = naechster ? (naechster[0] === b[0] ? "Vers " + naechster[1] : name(naechster[0])) + " ist frei" : "";
-  const kann = btn("box", "Kann ich", () => weiter(ab(stand().z.vers + 1, lern.l.length), frei)); kann.setAttribute("aria-label", "Vers " + b[1] + " kann ich schon, weiter zum nächsten");
-  $("go").replaceChildren(...(!q ? [btn("main", "Gelesen", () => { const n = gelesen(stand().z, e); weiter(n, n.teil === "allein" && n.vers > z.vers ? "Vers " + lern.l[n.vers][1] + " ist frei" : ""); }), kann, undo]
-    : alles ? [btn("box", "Nochmal", () => weiter(abgefragt(stand().z, false, e), "Lies noch einmal")), btn("main", "Gewusst", () => weiter(abgefragt(stand().z, true, e), frei)), undo]
-    : [btn("main", "Aufdecken", () => { alles = true; feld(); malen(); }), kann, undo]));
+  const kann = btn("box", "Weiter", () => weiter(ab(stand().z.vers + 1, lern.l.length), frei)); kann.setAttribute("aria-label", "Weiter, Vers " + b[1] + " kann ich schon");
+  $("go").replaceChildren(...(!q ? [btn("main", "Gelesen", () => { const n = gelesen(stand().z, e); weiter(n, n.teil === "allein" && n.vers > z.vers ? "Vers " + lern.l[n.vers][1] + " ist frei" : ""); }), kann]
+    : alles ? [btn("box", "Nochmal", () => weiter(abgefragt(stand().z, false, e), "Lies noch einmal")), btn("main", "Gewusst", () => weiter(abgefragt(stand().z, true, e), frei))]
+    : [btn("main", "Aufdecken", () => { alles = true; feld(); malen(); }), kann]));
   $("prog").textContent = z.vers + " von " + lern.l.length + (lern.l.length === 1 ? " Vers" : " Versen") + " gelernt";
 }
 // Gerade gelernte Verse bleiben klar, der Rest tritt zurück. Bei der Abfrage sind sie verdeckt.
@@ -501,5 +500,5 @@ async function lagerZeigen() {
   $("lagerstand").textContent = !lager.da ? "" : (an ? "Alles ist auf diesem Gerät, du kannst offline lernen." : "Die App wird noch auf dem Gerät gespeichert. Lass sie kurz mit Internet offen.") + (lager.da && lager.toene.size ? " Aufnahmen auf dem Gerät: " + lager.toene.size + " von 114." : "") + (wann ? " Letzte Sicherung: " + new Date(wann).toLocaleDateString("de-DE") + "." : "");
   $("paket").className = lager.da ? "box" : "main"; $("paket").textContent = lager.da ? "Paket laden" : "Paket auswählen";
 }
-speicherStart(); await Promise.all([lager.pdf().catch(() => {}), lager.toeneLaden().catch(() => {})]); uebersicht(); weg2(); abgleich(); lagerZeigen(); lager.bereitWenn(lagerZeigen, () => !spieler.laeuft() && $("sheet").hidden);
+speicherStart(); await Promise.all([lager.pdf().catch(() => {}), lager.toeneLaden().catch(() => {})]); uebersicht(); weg2(); abgleich(); lagerZeigen(); lager.bereitWenn(lagerZeigen, () => !spieler.laeuft() && $("sheet").hidden, () => toast("Eine neue Fassung der App ist da.", () => location.reload(), "Neu laden"));
 if (lager.da) holen().catch(() => {});
