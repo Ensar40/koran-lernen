@@ -1,0 +1,183 @@
+<!DOCTYPE html><html lang="de"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self' blob: data:; connect-src 'self'; worker-src 'self' blob:; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Koran lernen">
+<link rel="manifest" href="./manifest.json"><link rel="apple-touch-icon" href="./symbol-180.png"><link rel="icon" href="./symbol-192.png">
+<title>Koran lernen</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#151517);--ink:light-dark(#1c1c1e,#f2f2f2);--gray:light-dark(#6e6e73,#a1a1a6);--line:light-dark(#e5e5ea,#2c2c2e);--green:light-dark(#1f6b4f,#72cfa2);--on:light-dark(#fff,#10231b);--paper:light-dark(#f4f4f5,#0c0c0d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root.night{color-scheme:dark}:root.day{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,system-ui,"Segoe UI",sans-serif;overflow-x:clip}
+button,select{font:inherit;color:inherit}
+button{background:transparent;border:0;padding:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible,a:focus-visible,select:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+.box{border:1px solid var(--line);border-radius:10px;min-width:40px;min-height:40px;padding:0 10px;font-size:15px;font-weight:600}
+.box:disabled{opacity:.35;cursor:default}
+.main{background:var(--green);color:var(--on);border-radius:12px;min-height:48px;padding:0 16px;font-weight:600;font-size:17px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* Übersicht: meine Abschnitte, darunter alle Suren. */
+#home{max-width:760px;margin:0 auto;padding:20px 16px 60px}
+#top{display:flex;align-items:center;gap:8px}
+h1{flex:1;font-size:32px;line-height:1.05;margin:0}
+h2{font-size:20px;margin:28px 0 4px}
+.note{color:var(--gray);margin:6px 0 12px}
+.sec{border:1px solid var(--line);border-radius:14px;padding:14px;margin:10px 0}
+.sec.now{border:2px solid var(--green);padding:13px}
+.sec b{display:block;font-size:18px}
+.sec p{margin:2px 0 10px;color:var(--gray)}
+.track{height:6px;border-radius:3px;background:var(--line);overflow:hidden}
+.track i{display:block;height:100%;background:var(--green)}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.acts .main{flex:1 1 150px}.acts .box{min-height:48px}
+#neu{width:100%;min-height:48px;margin-top:4px}
+.sura{display:flex;align-items:center;border-bottom:1px solid var(--line)}
+.sura .wo{flex:1;min-height:56px;padding:6px 4px;text-align:start;font-weight:600}
+.sura .wo b{color:var(--green);font-variant-numeric:tabular-nums}
+.sura .wo small{display:block;font-weight:400;font-size:14px;color:var(--gray)}
+.sym{flex:none;display:flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;color:var(--green)}
+.sym svg{display:block}
+.kann{justify-content:flex-start}
+.kann i{display:block;width:26px;height:26px;border:2px solid var(--gray);border-radius:50%;color:transparent}
+.kann svg{width:22px;height:22px}
+.kann[aria-pressed=true] i{background:var(--green);border-color:var(--green);color:var(--on)}
+.pin{color:var(--gray)}.pin[aria-pressed=true]{color:var(--green)}.pin[aria-pressed=true] .f{fill:currentColor}
+#filter{display:flex;gap:4px;padding:4px;border-radius:12px;background:var(--paper);margin:0 0 6px}
+#filter button{flex:1;min-height:40px;border-radius:9px;font-size:15px;font-weight:600;color:var(--gray)}
+#filter button[aria-pressed=true]{background:var(--bg);color:var(--ink);box-shadow:0 0 0 1px var(--line)}
+a.box{display:flex;align-items:center;justify-content:center;text-decoration:none;color:var(--green)}
+.acts .hoer{flex:1 1 100%}
+#hoer .box{padding:0;min-width:40px;min-height:40px}
+
+/* Leseansicht */
+#bar{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--line)}
+#tools{max-width:760px;margin:0 auto;padding:6px 12px;display:flex;align-items:center;gap:6px}
+#tools .box{flex:none}#gap{flex:1}
+#under{max-width:760px;margin:0 auto;padding:0 12px 8px;display:flex;align-items:center;gap:12px}
+#name{flex:1;font-weight:600;font-size:17px;line-height:1.2}
+#name small{display:block;font-weight:400;color:var(--gray);font-size:14px}
+#sw{flex:none;display:flex;align-items:center;gap:8px;min-height:40px;font-weight:600;font-size:15px}
+#sw i{width:46px;height:28px;border-radius:14px;background:light-dark(#c9c9ce,#48484a);position:relative;transition:background .15s}
+#sw i::after{content:"";position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:left .15s}
+#sw[aria-checked=true] i{background:var(--green)}#sw[aria-checked=true] i::after{left:21px}
+@media(max-width:350px){#tools{gap:4px;padding-inline:8px}#tools .box{padding:0 7px;min-width:36px}}
+#status{max-width:760px;margin:12px auto;padding:0 16px;color:var(--gray)}
+#pages{background:var(--paper);padding:8px 0;overflow:hidden;touch-action:pan-y}
+#inner.fluss .page{margin:0}#inner.fluss{background:#fff}.night #inner.fluss{background:#1b1b1b}
+#inner{margin:0 auto;transform-origin:0 0}
+.page{position:relative;width:100%;margin:0 0 8px;background:#fff}
+.page img,.page svg{display:block;position:absolute;inset:0;width:100%;height:100%}
+.night .page{background:#1b1b1b}
+.night .page img{filter:invert(.92) hue-rotate(180deg) brightness(1.3)}
+.rest{fill:#fff;fill-opacity:.62}.zu{fill:#fff;fill-opacity:.86}.dran{fill:#1f6b4f;fill-opacity:.07}.deck{fill:#d5e4dd;cursor:pointer}
+.night .rest{fill:#1b1b1b;fill-opacity:.62}.night .zu{fill:#1b1b1b;fill-opacity:.86}.night .dran{fill:#72cfa2;fill-opacity:.08}.night .deck{fill:#2b4239}
+#view nav{display:flex;gap:12px;max-width:760px;margin:0 auto;padding:16px 16px 40px}
+#view nav .box{flex:1;min-height:52px}
+.lernt #view nav{display:none}.lernt #pages{padding-bottom:260px}
+
+/* Lernfeld unten */
+#panel{position:fixed;left:0;right:0;bottom:0;z-index:3;background:var(--bg);border-top:1px solid var(--line);box-shadow:0 -4px 16px #0000001a}
+#panel>div{max-width:760px;margin:0 auto;padding:10px 16px 16px}
+#steps{display:flex;gap:6px;margin:0;padding:0;list-style:none;font-size:13px;color:var(--gray)}
+#steps li{flex:1;border-top:4px solid var(--line);padding-top:4px}
+#steps li.on{border-color:var(--green);color:var(--ink);font-weight:600}#steps li.ok{border-color:var(--green)}
+#what{display:block;width:100%;text-align:start;font-weight:600;font-size:18px;min-height:40px;margin-top:4px}
+#beads{display:flex;gap:6px;margin:2px 0 10px}
+#beads i{flex:1;height:10px;border-radius:5px;background:var(--line)}#beads i.on{background:var(--green)}
+#go{display:flex;gap:8px}#go .main{flex:1;min-height:52px}#go .box{min-height:52px;min-width:52px}
+#foot{display:flex;justify-content:space-between;gap:12px;color:var(--gray);font-size:14px;margin-top:8px}
+
+/* Auswahl von bis */
+#sheet{position:fixed;inset:0;z-index:6;background:#0006;display:flex;align-items:flex-end;justify-content:center}
+#sheet form{background:var(--bg);width:100%;max-width:560px;max-height:100%;overflow-y:auto;border-radius:18px 18px 0 0;padding:20px 16px 24px}
+@media(min-width:600px){#sheet{align-items:center}#sheet form{border-radius:18px}}
+#sheet h2{margin:0 0 12px}
+fieldset{border:0;margin:0 0 14px;padding:0}legend{padding:0 0 4px;color:var(--gray)}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) 112px;gap:8px}
+select{width:100%;min-height:48px;border:1px solid var(--line);border-radius:10px;background:var(--paper);padding:0 10px;font-size:16px}
+#sum{margin:0 0 14px;color:var(--gray)}#sheet .acts{margin:0}
+#toast{position:fixed;left:16px;right:16px;bottom:20px;z-index:7;margin:auto;max-width:480px;background:var(--ink);color:var(--bg);border-radius:12px;padding:10px 14px;display:flex;align-items:center;gap:12px}
+#toast span{flex:1}#toast button{font-weight:600;min-height:40px;padding:0 8px;text-decoration:underline}
+#start{border:2px solid var(--green);border-radius:14px;padding:14px;margin:16px 0}#start b{font-size:18px}#start p{margin:4px 0 0;color:var(--gray)}
+#lager{margin-top:16px}#lager .acts{margin:0}#lager .acts>*{flex:1 1 150px;min-height:48px}
+#bar{padding-top:env(safe-area-inset-top)}#home{padding-top:calc(20px + env(safe-area-inset-top));padding-bottom:calc(60px + env(safe-area-inset-bottom))}#panel>div{padding-bottom:calc(16px + env(safe-area-inset-bottom))}#toast{bottom:calc(20px + env(safe-area-inset-bottom))}
+</style></head><body>
+
+<main id="home">
+<div id="top"><h1>Koran lernen</h1><button class="mode box" type="button">Dunkel</button></div>
+<div id="start" hidden><b>Einmal einrichten</b><p>Wähle die Datei „Koran lernen Paket“ aus. Danach läuft alles ohne Internet. PDF und Stand bleiben auf diesem Gerät.</p></div>
+<h2>Meine Abschnitte</h2>
+<div id="secs"><p class="note">Lädt …</p></div>
+<button id="neu" class="box" type="button">Neuer Abschnitt</button>
+<div id="lager"><div class="acts"><button id="paket" class="box" type="button">Paket laden</button><button id="sicherung" class="box" type="button" hidden>Sicherung speichern</button></div><p id="lagerstand" class="note" role="status"></p><input id="datei" type="file" hidden></div>
+<div id="pinteil" hidden><h2>Angepinnt</h2><div id="pins"></div></div>
+<h2>Alle Suren</h2>
+<p class="note">Kreis: kann ich. Nadel: oben anpinnen. Kopfhörer: al-Hosari nach Warsh in Apple Podcasts.</p>
+<div id="filter"><button type="button" data-f="alle">Alle</button><button type="button" data-f="kann">Abgehakt</button><button type="button" data-f="offen">Offen</button></div>
+<p id="leer" class="note" hidden>Noch keine Sure abgehakt.</p>
+<div id="suras"></div>
+</main>
+
+<section id="view" hidden>
+<div id="bar">
+<div id="tools">
+<button id="back" class="box" type="button">Übersicht</button>
+<button id="prev" class="box" type="button" aria-label="Vorige Sure">‹</button>
+<button id="next" class="box" type="button" aria-label="Nächste Sure">›</button>
+<span id="gap"></span>
+<button id="zo" class="box" type="button" aria-label="Verkleinern">−</button>
+<button id="zi" class="box" type="button" aria-label="Vergrößern">+</button>
+<button class="mode icon box" type="button"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" style="display:block;margin:auto"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 1.5a6.5 6.5 0 0 1 0 13z" fill="currentColor"/></svg></button>
+</div>
+<div id="under"><div id="name"></div><span id="hoer"></span><button id="sw" type="button" role="switch" aria-checked="false">Lernen<i></i></button></div>
+</div>
+<p id="status" hidden></p>
+<div id="pages"><div id="inner"></div></div>
+<nav><button id="prev2" class="box" type="button">Vorige Sure</button><button id="next2" class="box" type="button">Nächste Sure</button></nav>
+</section>
+
+<section id="panel" aria-label="Lernen" hidden><div>
+<ol id="steps"><li>Allein</li><li>Zusammen</li><li>Abfrage</li></ol>
+<button id="what" type="button" aria-live="polite"></button>
+<div id="beads" aria-hidden="true"></div>
+<div id="go"></div>
+<div id="foot"><span id="prog"></span><span id="news" role="status"></span></div>
+</div></section>
+
+<div id="sheet" role="dialog" aria-modal="true" aria-labelledby="st" hidden><form>
+<h2 id="st">Neuer Abschnitt</h2>
+<fieldset><legend>Von</legend><div class="pair"><select id="s1" aria-label="Von Sure"></select><select id="v1" aria-label="Von Vers"></select></div></fieldset>
+<fieldset><legend>Bis</legend><div class="pair"><select id="s2" aria-label="Bis Sure"></select><select id="v2" aria-label="Bis Vers"></select></div></fieldset>
+<p id="sum"></p>
+<div class="acts"><button class="main" type="submit">Lernen</button><button id="no" class="box" type="button">Abbrechen</button></div>
+</form></div>
+<div id="toast" role="status" hidden><span></span><button type="button">Rückgängig</button></div>
+
+<script>
+// Hell und Dunkel: Vorgabe des Geräts, bis man selbst umschaltet.
+{
+const KEY = "koran-mode", root = document.documentElement; let mode = null;
+try { mode = localStorage.getItem(KEY); } catch (e) {}
+const sysDark = () => root.dataset.theme === "dark" || (root.dataset.theme !== "light" && matchMedia("(prefers-color-scheme: dark)").matches);
+const apply = () => {
+  const dark = mode ? mode === "night" : sysDark();
+  root.classList.toggle("night", dark); root.classList.toggle("day", !dark);
+  for (const b of document.querySelectorAll(".mode")) { if (!b.classList.contains("icon")) b.textContent = dark ? "Hell" : "Dunkel"; b.setAttribute("aria-label", dark ? "Auf hell umschalten" : "Auf dunkel umschalten"); }
+};
+document.addEventListener("click", e => {
+  if (!e.target.closest(".mode")) return;
+  mode = root.classList.contains("night") ? "day" : "night";
+  try { localStorage.setItem(KEY, mode); } catch (err) {}
+  apply();
+});
+const themeWatch = new MutationObserver(apply); themeWatch.observe(root, { attributes: true, attributeFilter: ["data-theme"] });
+matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", apply);
+apply();
+}
+</script>
+<script type="module" src="./app.mjs"></script>
+</body></html>
