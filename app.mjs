@@ -15,6 +15,8 @@ pdfLib.catch(() => {});
 let G, woerter;
 try { [G, woerter] = await Promise.all(["./verse.json", "./woerter.json"].map(async u => { const r = await fetch(u); if (!r.ok) throw 0; return r.json(); })); }
 catch (e) { $("secs").textContent = "Die Seite ließ sich nicht laden. Bitte öffne sie noch einmal."; throw e; }
+// Geräte mit der älteren woerter.json: hinter dem Verszeichen 7:79 hing das erste Wort von 7:80.
+if (woerter[1750][3] === 7555) woerter[1750].splice(3, 2, 8107, 8495, 7555, 8088);
 const { seiten, zeilen, suren } = G;
 
 // Al-Hosari nach Warsh in Apple Podcasts, je Sure eine Folge: die letzten drei Ziffern der Kennung, sonst in ANDERE.
