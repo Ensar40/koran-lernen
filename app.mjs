@@ -1,6 +1,7 @@
 import { MAL, neu, ab, bereich, gelesen, abgefragt } from "./lernlogik.mjs";
 import { umbruch } from "./umbruch.mjs";
 import * as lager from "./lager.mjs";
+import * as umzug from "./umzug.mjs";
 import { spielerBauen } from "./spieler.mjs";
 
 // Das PDF lädt man einmal vom eigenen Gerät hinein, es liegt danach in der IndexedDB. verse.json: Lage jeder Zeile und jedes Verses, in Zehntausendstel der PDF-Seite.
@@ -497,6 +498,7 @@ async function paketLaden(file) {
   $("paket").disabled = true; $("lagerstand").textContent = "Wird geladen …";
   try {
     const p = await lager.lesen(file), vorher = allesAls(), hatte = !leer();
+    if (p.pdf && hatte && !lager.da) p.stand = null; // Stand ist schon da, nur die PDF fehlt: das Paket kann einen älteren Stand enthalten
     if (p.pdf) { await lager.pdfAblegen(p.pdf); laden = null; doc = null; }
     if (p.stand) { uebernehmen(p.stand); sichern(); }
     uebersicht(); toast(p.stand ? "Geladen, dein Stand ist da." : "Die PDF ist geladen.", p.stand && hatte ? () => { uebernehmen(vorher); sichern(); uebersicht(); } : null);
@@ -508,6 +510,32 @@ $("sicherung").onclick = async () => {
   try { if (await lager.sichern(allesAls())) { try { localStorage.setItem("koran-gesichert", Date.now()); } catch (e) {} lagerZeigen(); } }
   catch (e) { if (e.name !== "AbortError") toast("Die Sicherung ließ sich nicht speichern."); }
 };
+// ---- Umzug auf die neue Adresse
+const MERK = ["koran-groesse", "koran-wiederholen", "koran-mode"];
+async function umzugZeigen() {
+  if (!umzug.alt) return;
+  const k = $("umzug"), b = k.querySelector("button"), p = k.querySelector("p"); k.hidden = false;
+  if (umzug.weg()) { p.textContent = "Deine Daten sind auf der neuen Adresse. Lerne dort weiter, diese Seite wird nicht mehr abgeglichen."; b.textContent = "Zur neuen Adresse"; b.onclick = () => { location.href = umzug.NEUE_SEITE; }; return; }
+  const pdf = lager.da ? (await lager.pdf()).buffer : null;
+  b.onclick = () => {
+    const merk = {}; for (const n of MERK) { const w = localStorage.getItem(n); if (w != null) merk[n] = w; }
+    if (!umzug.senden({ stand: allesAls(), merk }, pdf, [...lager.toene], umzugZeigen)) toast("Safari hat das neue Fenster gesperrt. Erlaube es und tippe noch einmal.");
+  };
+}
+async function umzugAnnehmen() {
+  const u = umzug.ankunft; if (!u) return;
+  const { stand, merk } = u.klein, nimm = () => { uebernehmen(stand); sichern(); uebersicht(); };
+  if (stand && Array.isArray(stand.secs)) {
+    if (leer()) { nimm(); for (const n of MERK) if (typeof merk?.[n] === "string") localStorage.setItem(n, merk[n]); }
+    else if (JSON.stringify(stand) !== JSON.stringify(allesAls())) toast("Hier gibt es schon einen Lernstand, er bleibt.", nimm, "Ersetzen");
+  }
+  $("startinfo").textContent = "Dein Lernstand ist da. PDF und Aufnahmen kommen gerade an, lass beide Tabs offen …"; $("paket").disabled = true;
+  const d = await u.daten; let n = 0, heil = !!d;
+  try { if (d?.pdf && !lager.da) { await lager.pdfAblegen(new Uint8Array(d.pdf)); laden = null; doc = null; } } catch (e) { heil = false; }
+  for (const [s, f] of Array.isArray(d?.toene) ? d.toene : []) if (suren[s - 1] && f instanceof Blob) { if (lager.toene.has(s) || await tonAblegen(s, f)) n++; else heil = false; }
+  $("paket").disabled = false; $("startinfo").textContent = "Dein Lernstand ist da, aber die PDF kam nicht an. Wähle dafür die Datei „Koran lernen Paket“ aus, dein Lernstand bleibt dabei erhalten."; lagerZeigen();
+  if (lager.da && heil) { u.fertig(); toast("Umzug geschafft: Lernstand, PDF" + (n ? " und " + (n === 1 ? "1 Aufnahme" : n + " Aufnahmen") : "") + " sind da."); }
+}
 // ---- Eigene Aufnahmen
 async function tonAblegen(s, f) {
   try { await lager.tonAblegen(s, f); lagerZeigen(); return true; }
@@ -526,5 +554,5 @@ async function lagerZeigen() {
   $("lagerstand").textContent = !lager.da ? "" : (an ? "Alles ist auf diesem Gerät, du kannst offline lernen." : "Die App wird noch auf dem Gerät gespeichert. Lass sie kurz mit Internet offen.") + (lager.da && lager.toene.size ? " Aufnahmen auf dem Gerät: " + lager.toene.size + " von 114." : "") + (wann ? " Letzte Sicherung: " + new Date(wann).toLocaleDateString("de-DE") + "." : "");
   $("paket").className = lager.da ? "box" : "main"; $("paket").textContent = lager.da ? "Paket laden" : "Paket auswählen";
 }
-speicherStart(); await Promise.all([lager.pdf().catch(() => {}), lager.toeneLaden().catch(() => {})]); uebersicht(); weg2(); abgleich(); lagerZeigen(); lager.bereitWenn(lagerZeigen, () => !spieler.laeuft() && $("sheet").hidden, () => toast("Eine neue Fassung der App ist da.", () => location.reload(), "Neu laden"));
+speicherStart(); await Promise.all([lager.pdf().catch(() => {}), lager.toeneLaden().catch(() => {})]); uebersicht(); weg2(); abgleich(); lagerZeigen(); umzugZeigen(); umzugAnnehmen(); lager.bereitWenn(lagerZeigen, () => !spieler.laeuft() && $("sheet").hidden, () => toast("Eine neue Fassung der App ist da.", () => location.reload(), "Neu laden"));
 if (lager.da) holen().catch(() => {});

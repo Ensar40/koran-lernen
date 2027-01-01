@@ -1,7 +1,7 @@
 // Legt die App vollständig auf dem Gerät ab. Nach jeder Änderung an einer Datei FASSUNG erhöhen, sonst bleibt die alte.
 // Die großen Dateien ändern sich fast nie und bleiben beim Wechsel liegen, damit er auch mit langsamem Netz schnell geht. Ändert sich eine davon, GROSS erhöhen.
-const FASSUNG = "koran-lernen-5", GROSS = "koran-gross-1";
-const DATEIEN = ["./", "./index.html", "./app.mjs", "./lernlogik.mjs", "./umbruch.mjs", "./lager.mjs", "./spieler.mjs", "./manifest.json"];
+const FASSUNG = "koran-lernen-6", GROSS = "koran-gross-1";
+const DATEIEN = ["./", "./index.html", "./app.mjs", "./lernlogik.mjs", "./umbruch.mjs", "./lager.mjs", "./umzug.mjs", "./spieler.mjs", "./manifest.json"];
 const GROSSE = ["./verse.json", "./woerter.json", "./pdf.min.mjs", "./pdf.worker.min.mjs", "./symbol-180.png", "./symbol-192.png", "./symbol-512.png"];
 const frisch = u => new Request(u, { cache: "reload" });
 async function einrichten() {
