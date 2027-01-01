@@ -1,6 +1,7 @@
 import { MAL, neu, ab, bereich, gelesen, abgefragt } from "./lernlogik.mjs";
 import { umbruch } from "./umbruch.mjs";
 import * as lager from "./lager.mjs";
+import { berichtigt } from "./korrektur.mjs";
 import * as umzug from "./umzug.mjs";
 import { spielerBauen } from "./spieler.mjs";
 
@@ -17,6 +18,7 @@ try { [G, woerter] = await Promise.all(["./verse.json", "./woerter.json"].map(as
 catch (e) { $("secs").textContent = "Die Seite ließ sich nicht laden. Bitte öffne sie noch einmal."; throw e; }
 // Geräte mit der älteren woerter.json: hinter dem Verszeichen 7:79 hing das erste Wort von 7:80.
 if (woerter[1750][3] === 7555) woerter[1750].splice(3, 2, 8107, 8495, 7555, 8088);
+woerter[5484][0] = 2940; // 42:50: das berichtigte u ragt höher als das alte Zeichen
 const { seiten, zeilen, suren } = G;
 
 // Al-Hosari nach Warsh in Apple Podcasts, je Sure eine Folge: die letzten drei Ziffern der Kennung, sonst in ANDERE.
@@ -228,7 +230,7 @@ async function blattMalen(p, px, scale) {
   return c;
 }
 let laden = null;
-const holen = () => laden ??= Promise.all([pdfLib, lager.pdf()]).then(([m, data]) => { if (!data) throw new Error("kein PDF"); return m.getDocument({ data }).promise; }).then(d => doc = d).catch(e => { laden = null; throw e; });
+const holen = () => laden ??= Promise.all([pdfLib, lager.pdf()]).then(([m, data]) => { if (!data) throw new Error("kein PDF"); return berichtigt(data).catch(() => data).then(data => m.getDocument({ data }).promise); }).then(d => doc = d).catch(e => { laden = null; throw e; });
 async function pump() {
   if (busy) return; busy = true;
   while (queue.length) {
