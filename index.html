@@ -2,9 +2,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self' blob: data:; connect-src 'self'; media-src https://podcasts.qurancentral.com blob:; worker-src 'self' blob:; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="robots" content="noindex"><meta name="referrer" content="no-referrer">
-<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Koran lernen">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Quran Warsh">
 <link rel="manifest" href="./manifest.json"><link rel="apple-touch-icon" href="./symbol-180.png"><link rel="icon" href="./symbol-192.png">
-<title>Koran lernen</title>
+<title>Quran Warsh</title>
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#151517);--ink:light-dark(#1c1c1e,#f2f2f2);--gray:light-dark(#6e6e73,#a1a1a6);--line:light-dark(#e5e5ea,#2c2c2e);--green:light-dark(#1f6b4f,#72cfa2);--on:light-dark(#fff,#10231b);--paper:light-dark(#f4f4f5,#0c0c0d)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -99,6 +99,24 @@ h2{font-size:20px;margin:28px 0 4px}
 #kopf{display:flex;align-items:center;gap:12px;min-height:48px;margin-top:8px}
 #inner{cursor:pointer}.lernt #inner{cursor:auto}.mitvers #view{padding-bottom:84px}
 
+/* Seitengrenzen, auch im vergrößerten Text */
+.grenze{display:flex;align-items:center;gap:10px;padding:7px 14px;background:var(--paper);color:var(--gray);font-size:14px;font-weight:600;font-variant-numeric:tabular-nums}
+.grenze::before,.grenze::after{content:"";flex:1;height:2px;background:var(--green);opacity:.45}
+.grenze.ende{font-weight:400}.sz{font-variant-numeric:tabular-nums}
+/* Schloss: nur der Text, unten rechts Seite und Schloss zum Öffnen */
+.schloss #bar,.schloss #vers,.schloss #panel,.schloss #spieler,.schloss #toast,.schloss #view nav{display:none!important}
+.schloss #pages{padding:env(safe-area-inset-top) 0 72px}.schloss.mitvers #view,.schloss.spielt{padding-bottom:0}.schloss #inner{cursor:auto}
+#offen{position:fixed;right:calc(10px + env(safe-area-inset-right));bottom:calc(10px + env(safe-area-inset-bottom));z-index:5;display:flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border-radius:22px;border:1px solid var(--line);background:var(--bg);font-size:14px;font-weight:600}
+#zu{padding:0;display:flex;align-items:center;justify-content:center}
+@media(max-width:400px){#tools{gap:4px;padding-inline:8px}#tools .box{min-width:38px;padding-inline:8px}#tools #zu{padding:0}}
+@media(max-width:355px){#prev,#next{display:none}}
+/* Quer: eine Zeile oben, Lernfeld in einer Zeile */
+body{padding-inline:env(safe-area-inset-left) env(safe-area-inset-right)}#panel,#vers,#spieler{padding-inline:env(safe-area-inset-left) env(safe-area-inset-right)}
+@media(max-height:480px) and (min-width:560px){
+#bar{display:flex}#tools{margin:0;flex:none}#under{flex:1;max-width:none;margin:0;padding:6px 12px 6px 0}#under #name{font-size:15px}#name small{font-size:13px}
+#panel>div{display:flex;align-items:center;gap:16px;padding-block:8px calc(8px + env(safe-area-inset-bottom))}#steps,#beads,#foot{display:none}#kopf{flex:1;margin:0}#go{flex:0 1 300px}#go .main,#go .box{min-height:44px}
+#vers>div{padding-block:8px calc(8px + env(safe-area-inset-bottom))}#vers .main,#vers .box{min-height:44px}}
+
 /* Auswahl von bis */
 #sheet{position:fixed;inset:0;z-index:6;background:#0006;display:flex;align-items:flex-end;justify-content:center}
 #sheet form{background:var(--bg);width:100%;max-width:560px;max-height:100%;overflow-y:auto;border-radius:18px 18px 0 0;padding:20px 16px 24px}
@@ -127,7 +145,7 @@ body.spielt{padding-bottom:110px}
 </style></head><body>
 
 <main id="home">
-<div id="top"><h1>Koran lernen</h1><button class="mode box" type="button">Dunkel</button></div>
+<div id="top"><h1>Quran Warsh</h1><button class="mode box" type="button">Dunkel</button></div>
 <div id="start" hidden><b>Einmal einrichten</b><p>Wähle die Datei „Koran lernen Paket“ aus. Danach läuft alles ohne Internet. PDF und Stand bleiben auf diesem Gerät.</p></div>
 <h2>Meine Abschnitte</h2>
 <div id="secs"><p class="note">Lädt …</p></div>
@@ -151,6 +169,7 @@ body.spielt{padding-bottom:110px}
 <button id="zo" class="box" type="button" aria-label="Verkleinern">−</button>
 <button id="zi" class="box" type="button" aria-label="Vergrößern">+</button>
 <button class="mode icon box" type="button"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" style="display:block;margin:auto"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 1.5a6.5 6.5 0 0 1 0 13z" fill="currentColor"/></svg></button>
+<button id="zu" class="box" type="button" aria-label="Nur den Text zeigen"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.5-2"/></svg></button>
 </div>
 <div id="under"><div id="name"></div><span id="hoer"></span><button id="sw" type="button" role="switch" aria-checked="false">Lernen<i></i></button></div>
 </div>
@@ -158,6 +177,8 @@ body.spielt{padding-bottom:110px}
 <div id="pages"><div id="inner"></div></div>
 <nav><button id="prev2" class="box" type="button">Vorige Sure</button><button id="next2" class="box" type="button">Nächste Sure</button></nav>
 </section>
+
+<button id="offen" type="button" aria-label="Bedienung wieder einblenden" hidden><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span class="sz"></span></button>
 
 <section id="vers" aria-label="Vers abhaken" hidden><div>
 <span id="vname" aria-live="polite"></span>

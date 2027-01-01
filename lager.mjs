@@ -30,14 +30,14 @@ export function sureAus(name) {
 export async function lesen(file) {
   const b = new Uint8Array(await file.arrayBuffer());
   if (b[0] === 37 && b[1] === 80 && b[2] === 68 && b[3] === 70) return { pdf: b };
-  let p; try { p = JSON.parse(new TextDecoder().decode(b)); } catch (e) { throw fehler("Das ist kein Paket von „Koran lernen“."); }
-  if (p?.art !== ART) throw fehler("Das ist kein Paket von „Koran lernen“.");
+  let p; try { p = JSON.parse(new TextDecoder().decode(b)); } catch (e) { throw fehler("Das ist kein Paket für diese App."); }
+  if (p?.art !== ART) throw fehler("Das ist kein Paket für diese App.");
   return { pdf: p.pdf ? Uint8Array.from(atob(p.pdf), c => c.charCodeAt(0)) : null, stand: p.stand && Array.isArray(p.stand.secs) ? p.stand : null };
 }
 // Gibt PDF und Stand als eine Datei heraus: über das Teilen-Menü, sonst als Download.
 export async function sichern(stand) {
   const b = await pdf(); let s = ""; for (let i = 0; i < b.length; i += 32768) s += String.fromCharCode(...b.subarray(i, i + 32768));
-  const name = "Koran lernen Sicherung " + new Date().toLocaleDateString("sv") + ".json", f = new File([JSON.stringify({ art: ART, v: 1, at: Date.now(), stand, pdf: btoa(s) })], name, { type: "application/json" });
+  const name = "Quran Warsh Sicherung " + new Date().toLocaleDateString("sv") + ".json", f = new File([JSON.stringify({ art: ART, v: 1, at: Date.now(), stand, pdf: btoa(s) })], name, { type: "application/json" });
   if (matchMedia("(pointer:coarse)").matches && navigator.canShare?.({ files: [f] })) { await navigator.share({ files: [f] }); return true; }
   const a = document.createElement("a"); a.href = URL.createObjectURL(f); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); return true;
 }

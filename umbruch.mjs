@@ -16,22 +16,23 @@ export function woerterVon(S, woerter, passt = () => true) {
   return out;
 }
 
-// suren: [[Nummer, Sure]], breite: Zeilenbreite. Ergibt Blätter { u Höhe, teile: [{ z, l, r, x, y Grundlinie, f Maßstab }] },
+// suren: [[Nummer, Sure]], breite: Zeilenbreite, seite: Zeile → Seite im Mushaf. Jede Seite beginnt eine neue Zeile und ein neues Blatt. Ergibt Blätter { u Höhe, seite, teile: [{ z, l, r, x, y Grundlinie, f Maßstab }] },
 // flaechen "Sure,Vers" → [[Blatt, oben, unten, links, rechts]], koepfe Sure → Fläche, orte Zeile → [[l, r, Blatt, oben, unten]].
-export function umbruch(suren, woerter, breite, passt = () => true) {
+export function umbruch(suren, woerter, breite, passt = () => true, seite = () => 0) {
   const reihen = [], innen = breite - 2 * RAND;
   for (const [s, S] of suren) {
     for (let z = S.k; z < S.a; z++) if (passt(z)) {
       const q = woerter[z], l = Math.min(...q.slice(3).filter((_, i) => i % 2 === 0)), r = Math.max(...q.slice(3).filter((_, i) => i % 2)), f = Math.min(1, innen / (r - l));
-      reihen.push({ s, kopf: true, teile: [{ z, l, r, x: (breite - (r - l) * f) / 2, f }] });
+      reihen.push({ s, p: seite(z), kopf: true, teile: [{ z, l, r, x: (breite - (r - l) * f) / 2, f }] });
     }
     let reihe = [], b = 0;
     const w = t => t.r - t.l, voll = letzte => {
       if (!reihe.length) return;
       const n = reihe.length - 1, rest = innen - reihe.reduce((a, t) => a + w(t), 0), g = n ? rest / n : 0, gap = !letzte && g <= WEIT ? g : LUECKE;
-      let x = breite - RAND; reihen.push({ s, teile: reihe.map(t => { x -= w(t); const e = { ...t, x, f: 1 }; x -= gap; return e; }), gap }); reihe = []; b = 0;
+      let x = breite - RAND; reihen.push({ s, p: seite(reihe[0].z), teile: reihe.map(t => { x -= w(t); const e = { ...t, x, f: 1 }; x -= gap; return e; }), gap }); reihe = []; b = 0;
     };
     for (const t of woerterVon(S, woerter, passt)) {
+      if (reihe.length && seite(t.z) !== seite(reihe[0].z)) voll(true);
       if (reihe.length && b + LUECKE + w(t) > innen) {
         // Ein Verszeichen beginnt keine Zeile: das Wort davor geht mit.
         const mit = t.m && reihe.length > 1 && !reihe.at(-1).m && w(reihe.at(-1)) + LUECKE + w(t) <= innen ? reihe.pop() : null;
@@ -42,8 +43,10 @@ export function umbruch(suren, woerter, breite, passt = () => true) {
     voll(true);
   }
   const blaetter = [], flaechen = new Map(), koepfe = new Map(), orte = new Map();
-  reihen.forEach((R, i) => {
-    if (i % JE === 0) blaetter.push({ u: 0, teile: [] });
+  let zahl = 0;
+  reihen.forEach(R => {
+    if (zahl === JE || R.p !== blaetter.at(-1)?.seite) { blaetter.push({ u: 0, seite: R.p, teile: [] }); zahl = 0; }
+    zahl++;
     const k = blaetter.length, B = blaetter.at(-1), o = B.u, u = o + HOCH; B.u = u;
     for (const t of R.teile) {
       B.teile.push({ z: t.z, l: t.l, r: t.r, x: t.x, y: o + GRUND, f: t.f });

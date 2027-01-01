@@ -273,7 +273,31 @@ function setZoom(z, ax, ay) {
 $("zi").onclick = () => setZoom(STEPS.find(s => s > zoom + .01) ?? ZMAX);
 $("zo").onclick = () => setZoom([...STEPS].reverse().find(s => s < zoom - .01) ?? ZMIN);
 try { const g = +localStorage.getItem("koran-groesse"); if (g >= ZMIN && g <= ZMAX) zoom = g; } catch (e) {}
-addEventListener("resize", () => { if (!$("view").hidden) setZoom(zoom); });
+// Beim Drehen bleibt die Stelle, die zuletzt oben stand. Auf iOS ändert auch die Leiste von Safari die Höhe, dann ist nichts zu tun.
+let platz = null, weit = innerWidth, ruhe;
+const obenFrei = () => Math.max(0, $("bar").getBoundingClientRect().bottom);
+function seiteZeigen() {
+  if ($("view").hidden || !pages.length) return;
+  const y = obenFrei() + (innerHeight - obenFrei()) / 3; let p = pages[0]; for (const q of pages) if (q.el.getBoundingClientRect().top <= y) p = q; else break;
+  for (const e of document.querySelectorAll(".sz")) if (e.textContent !== "Seite " + p.seite) e.textContent = "Seite " + p.seite;
+}
+function merken() { if (innerWidth === weit && !$("view").hidden && pages.length) platz = scrollY < 40 ? null : stelleBei(innerWidth / 2, obenFrei() + 16); }
+function hinZu(S) {
+  const o = S && ortVon(S.z, S.x), p = o && pages.find(q => q.k === o[0]); if (!p) return;
+  const r = p.el.getBoundingClientRect(); scrollBy({ top: r.top + (o[1] - p.o) / (p.u - p.o) * r.height - obenFrei() - 16 - Math.max(-8, Math.min(S.dy, 40)), behavior: "instant" });
+}
+addEventListener("scroll", () => { seiteZeigen(); clearTimeout(ruhe); ruhe = setTimeout(merken, 120); }, { passive: true });
+addEventListener("resize", () => {
+  if ($("view").hidden) { weit = innerWidth; return; }
+  const gedreht = innerWidth !== weit; setZoom(zoom); if (gedreht) { weit = innerWidth; hinZu(platz); } seiteZeigen();
+});
+// Schloss: blendet alles außer dem Text aus. Die Stelle bleibt dabei auf dem Bildschirm stehen.
+function schloss(an) {
+  const p = pages.find(q => q.el.getBoundingClientRect().bottom > obenFrei()), y = p?.el.getBoundingClientRect().top;
+  document.body.classList.toggle("schloss", an); $("offen").hidden = !an;
+  if (p && !$("view").hidden) scrollBy({ top: p.el.getBoundingClientRect().top - y, behavior: "instant" }); seiteZeigen();
+}
+$("zu").onclick = () => { schloss(true); $("offen").focus({ preventScroll: true }); }; $("offen").onclick = () => { schloss(false); $("zu").focus({ preventScroll: true }); };
 
 // Mit zwei Fingern zoomen: Vorschau beim Ziehen, danach scharf neu zeichnen.
 let pinch = null; const box = $("pages"), dist = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
@@ -295,28 +319,30 @@ function seitenBauen(von, bis) {
   let teile;
   if (zoom > 1) {
     const drin = suren.map((S, i) => [i + 1, S]).filter(([, S]) => zeilen[S.v.at(-1)[0]][0] >= von && zeilen[S.k][0] <= bis);
-    breite = (R - L) / zoom; fluss = umbruch(drin, woerter, breite, z => zeilen[z][0] >= von && zeilen[z][0] <= bis); fluss.hoch = 38 / H * 1e4;
-    teile = fluss.blaetter.map((b, i) => ({ k: i + 1, o: 0, u: b.u, teile: b.teile }));
-  } else { teile = []; for (let k = von; k <= bis; k++) teile.push({ k, o: seiten[k - 1][0], u: seiten[k - 1][1] }); }
+    breite = (R - L) / zoom; fluss = umbruch(drin, woerter, breite, z => zeilen[z][0] >= von && zeilen[z][0] <= bis, z => zeilen[z][0]); fluss.hoch = 38 / H * 1e4;
+    teile = fluss.blaetter.map((b, i) => ({ k: i + 1, seite: b.seite, o: 0, u: b.u, teile: b.teile }));
+  } else { teile = []; for (let k = von; k <= bis; k++) teile.push({ k, seite: k, o: seiten[k - 1][0], u: seiten[k - 1][1] }); }
   $("inner").classList.toggle("fluss", !!fluss);
+  let letzte = 0;
   for (const t of teile) {
+    if (t.seite !== letzte) { letzte = t.seite; $("inner").append(el("div", "grenze", "Seite " + letzte)); }
     const [l, r] = kante(t.k), e = el("div", "page"), img = el("img"); e.style.aspectRatio = (r - l) * W + " / " + (t.u - t.o) * H;
     img.alt = (fluss ? "Text, Teil " : "Seite ") + t.k; img.hidden = true; const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
     svg.setAttribute("viewBox", l + " " + t.o + " " + (r - l) + " " + (t.u - t.o)); svg.setAttribute("preserveAspectRatio", "none"); svg.setAttribute("aria-hidden", "true");
     e.append(img, svg); $("inner").append(e); pages.push({ ...t, el: e, img, svg, url: null, px: 0 });
   }
   $("status").hidden = false; $("status").textContent = "Lädt …"; $("inner").style.width = Math.round(fitW()) + "px"; $("zo").disabled = zoom <= ZMIN; $("zi").disabled = zoom >= ZMAX;
-  for (const p of pages) io.observe(p.el);
+  $("inner").append(el("div", "grenze ende", "Ende der Seite " + letzte)); for (const p of pages) io.observe(p.el);
 }
-function sicht(an) { $("home").hidden = an; $("view").hidden = !an; if (!an) { lern = null; $("panel").hidden = true; document.body.classList.remove("lernt"); uebersicht(); scrollTo(0, 0); } leiste(); }
+function sicht(an) { $("home").hidden = an; $("view").hidden = !an; if (!an) { if (document.body.classList.contains("schloss")) schloss(false); lern = null; $("panel").hidden = true; document.body.classList.remove("lernt"); uebersicht(); scrollTo(0, 0); } leiste(); }
 // Zu einer Stelle springen, mitten ins freie Feld zwischen Leiste und Lernfeld.
 function springe(p, o, u = o) {
   const s = pages.find(q => q.k === p); if (!s) return;
   const r = s.el.getBoundingClientRect(), y = v => r.top + (v - s.o) / (s.u - s.o) * r.height, oben = $("bar").offsetHeight + 12, unten = innerHeight - $("panel").offsetHeight - $("vers").offsetHeight - 12;
   const h = y(u) - y(o), ziel = h < unten - oben ? Math.max(oben, oben + (unten - oben - h) / 3) : oben;
-  scrollBy({ top: y(o) - ziel, behavior: "instant" });
+  scrollBy({ top: y(o) - ziel, behavior: "instant" }); seiteZeigen();
 }
-function kopf(titel, klein) { $("name").textContent = titel; $("name").append(el("small", "", klein)); }
+function kopf(titel, klein) { const k = el("small"); k.append(el("span", "sz"), ", " + klein); $("name").textContent = titel; $("name").append(k); seiteZeigen(); }
 const adresse = h => { try { history.replaceState(null, "", h); } catch (e) {} };
 
 // Lesen: eine ganze Sure.
@@ -329,7 +355,7 @@ function zeige(s, v, hell = false) {
 // Unter dem Namen steht, wie viele Verse der Sure in den Abschnitten schon gelernt sind.
 function titel() {
   const n = gelernt(sura);
-  kopf(name(sura), "Sure " + sura + ", " + (kannSure(sura) ? nV(sura) + " Verse, abgehakt" : n ? n + " von " + nV(sura) + " Versen gelernt" : nV(sura) + " Verse")); $("hoer").replaceChildren(hoerLink(sura, "box sym")); leiste();
+  kopf(sura + " " + name(sura), (kannSure(sura) ? nV(sura) + " Verse, abgehakt" : n ? n + " von " + nV(sura) + " gelernt" : nV(sura) + " Verse")); $("hoer").replaceChildren(hoerLink(sura, "box sym")); leiste();
 }
 $("prev").onclick = $("prev2").onclick = () => zeige(sura - 1); $("next").onclick = $("next2").onclick = () => zeige(sura + 1);
 $("back").onclick = () => { sicht(false); adresse("#alle"); };
@@ -341,7 +367,7 @@ const versBei = (x, y, k) => {
   return null;
 };
 $("inner").addEventListener("click", e => {
-  if (lern) return; const p = pages.find(q => q.el.contains(e.target)); if (!p) return;
+  if (lern || document.body.classList.contains("schloss")) return; const p = pages.find(q => q.el.contains(e.target)); if (!p) return;
   const r = p.el.getBoundingClientRect(), [l, re] = kante(p.k), x = versBei(l + (e.clientX - r.left) / r.width * (re - l), p.o + (e.clientY - r.top) / r.height * (p.u - p.o), p.k);
   if (!x) return; versAn = !(versAn && merk && vor(merk, x) === 0); merk = versAn ? x : null; leiste(); malen();
 });
@@ -405,7 +431,7 @@ function zurueck() {
 function feld() {
   const m = stand(); if (!m?.z) { sicht(false); return; }
   const z = m.z, vs = dran(z), a = vs[0], b = vs.at(-1), wer = vs.length === 1 ? "Vers " + a[1] : "Verse " + a[1] + " bis " + b[1], q = z.teil === "abfrage";
-  $("hoer").replaceChildren(hoerLink(b[0], "box sym")); $("name").textContent = name(b[0]); $("name").append(el("small", "", m.a[0] === m.b[0] ? spanne(m.a, m.b).slice(name(m.a[0]).length + 2) : spanne(m.a, m.b)));
+  $("hoer").replaceChildren(hoerLink(b[0], "box sym")); kopf(b[0] + " " + name(b[0]), m.a[0] === m.b[0] ? spanne(m.a, m.b).slice(name(m.a[0]).length + 2) : spanne(m.a, m.b));
   const stufe = { allein: 0, zusammen: 1, abfrage: 2 }[z.teil];
   [...$("steps").children].forEach((e, i) => { e.className = i === stufe ? "on" : i < stufe ? "ok" : ""; });
   $("what").textContent = q ? wer + " auswendig aufsagen" : wer + (vs.length > 1 ? " zusammen" : " lesen") + ", noch " + (MAL - z.n) + "\u2011mal";
