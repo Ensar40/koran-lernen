@@ -128,7 +128,7 @@ select{width:100%;min-height:48px;border:1px solid var(--line);border-radius:10p
 #sum{margin:0 0 14px;color:var(--gray)}#sheet .acts{margin:0}
 #toast{position:fixed;left:16px;right:16px;bottom:20px;z-index:7;margin:auto;max-width:480px;background:var(--ink);color:var(--bg);border-radius:12px;padding:10px 14px;display:flex;align-items:center;gap:12px}
 #toast span{flex:1}#toast button{font-weight:600;min-height:40px;padding:0 8px;text-decoration:underline}
-.hinweis{border:2px solid var(--green);border-radius:14px;padding:14px;margin:16px 0}.hinweis b{font-size:18px}.hinweis p{margin:4px 0 0;color:var(--gray)}.hinweis .main{width:100%;margin-top:12px}
+.hinweis{border:2px solid var(--green);border-radius:14px;padding:14px;margin:16px 0}.hinweis b{font-size:18px}.hinweis p{margin:4px 0 0;color:var(--gray)}.hinweis a{color:var(--green);font-weight:600;min-height:44px;display:inline-flex;align-items:center}.hinweis .main{width:100%;margin-top:12px}
 #lager{margin-top:16px}#lager .acts{margin:0}#lager .acts>*{flex:1 1 150px;min-height:48px}
 #bar{padding-top:env(safe-area-inset-top)}#home{padding-top:calc(20px + env(safe-area-inset-top));padding-bottom:calc(60px + env(safe-area-inset-bottom))}#panel>div{padding-bottom:calc(20px + env(safe-area-inset-bottom))}#toast{bottom:calc(20px + env(safe-area-inset-bottom) + var(--unten,0px))}
 /* Abspielen: liegt unten, im Lernmodus über dem Lernfeld */
@@ -147,7 +147,7 @@ body.spielt{padding-bottom:110px}
 <main id="home">
 <div id="top"><h1>Quran Warsh</h1><button class="mode box" type="button">Dunkel</button></div>
 <div id="umzug" class="hinweis" hidden><b>Neue Adresse</b><p>Diese App wohnt jetzt auf quran-warsh.github.io. Übertrage deinen Lernstand, die PDF und deine Aufnahmen einmal dorthin. Du brauchst dafür Internet.</p><button class="main" type="button">Alles übertragen</button></div>
-<div id="start" class="hinweis" hidden><b>Einmal einrichten</b><p id="startinfo">Wähle die Datei „Koran lernen Paket“ aus. Danach läuft alles ohne Internet. PDF und Stand bleiben auf diesem Gerät.</p></div>
+<div id="start" class="hinweis" hidden><b>Einmal einrichten</b><p id="startinfo">Wähle die Datei „Koran lernen Paket“ aus. Danach läuft alles ohne Internet. PDF und Stand bleiben auf diesem Gerät.</p><p><a id="holen" hidden>Daten von der alten Adresse holen</a></p></div>
 <h2>Meine Abschnitte</h2>
 <div id="secs"><p class="note">Lädt …</p></div>
 <button id="neu" class="box" type="button">Neuer Abschnitt</button>

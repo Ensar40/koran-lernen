@@ -1,6 +1,6 @@
-# Koran lernen
+# Quran Warsh
 
-Eine kleine Web-App zum Auswendiglernen, die nach dem ersten Öffnen ohne Internet läuft. Sie wird auf dem iPhone über „Zum Home-Bildschirm“ installiert.
+Eine kleine Web-App zum Auswendiglernen, die nach dem ersten Öffnen ohne Internet läuft. Sie liegt auf quran-warsh.github.io. Die frühere Adresse (Ensar40/koran-lernen) hat denselben Code und leitet nach dem Umzug der Daten hierher.
 
 Hier liegt nur der Programmcode. Die PDF und der Lernstand werden in der App aus einer eigenen Datei geladen und bleiben auf dem Gerät.
 

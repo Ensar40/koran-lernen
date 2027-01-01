@@ -2,7 +2,7 @@
 // Alt öffnet Neu in einem neuen Tab. Der Lernstand steckt schon im Link (#umzug=…), PDF und Aufnahmen kommen per postMessage hinterher.
 // Läuft vor app.mjs, damit Neu sich sofort meldet: iOS hält den alten Tab im Hintergrund bald an.
 export const ALT = "https://ensar40.github.io", NEU = "https://quran-warsh.github.io";
-export const alt = location.origin === ALT, NEUE_SEITE = NEU + "/";
+export const alt = location.origin === ALT, NEUE_SEITE = NEU + "/", ALTE_SEITE = ALT + "/koran-lernen/#alt";
 const WEG = "koran-umgezogen";
 export const weg = () => { try { return localStorage.getItem(WEG) === "1"; } catch (e) { return false; } };
 

@@ -498,7 +498,7 @@ async function paketLaden(file) {
   $("paket").disabled = true; $("lagerstand").textContent = "Wird geladen …";
   try {
     const p = await lager.lesen(file), vorher = allesAls(), hatte = !leer();
-    if (p.pdf && hatte && !lager.da) p.stand = null; // Stand ist schon da, nur die PDF fehlt: das Paket kann einen älteren Stand enthalten
+    if (p.pdf && localStorage.getItem("koran-nurpdf")) { p.stand = null; localStorage.removeItem("koran-nurpdf"); } // Der Stand kam schon mit dem Umzug, das Paket kann einen älteren enthalten
     if (p.pdf) { await lager.pdfAblegen(p.pdf); laden = null; doc = null; }
     if (p.stand) { uebernehmen(p.stand); sichern(); }
     uebersicht(); toast(p.stand ? "Geladen, dein Stand ist da." : "Die PDF ist geladen.", p.stand && hatte ? () => { uebernehmen(vorher); sichern(); uebersicht(); } : null);
@@ -513,7 +513,7 @@ $("sicherung").onclick = async () => {
 // ---- Umzug auf die neue Adresse
 const MERK = ["koran-groesse", "koran-wiederholen", "koran-mode"];
 async function umzugZeigen() {
-  if (!umzug.alt) return;
+  if (!umzug.alt) { $("holen").hidden = false; $("holen").href = umzug.ALTE_SEITE; return; }
   const k = $("umzug"), b = k.querySelector("button"), p = k.querySelector("p"); k.hidden = false;
   if (umzug.weg()) { p.textContent = "Deine Daten sind auf der neuen Adresse. Lerne dort weiter, diese Seite wird nicht mehr abgeglichen."; b.textContent = "Zur neuen Adresse"; b.onclick = () => { location.href = umzug.NEUE_SEITE; }; return; }
   const pdf = lager.da ? (await lager.pdf()).buffer : null;
@@ -526,12 +526,13 @@ async function umzugAnnehmen() {
   const u = umzug.ankunft; if (!u) return;
   const { stand, merk } = u.klein, nimm = () => { uebernehmen(stand); sichern(); uebersicht(); };
   if (stand && Array.isArray(stand.secs)) {
-    if (leer()) { nimm(); for (const n of MERK) if (typeof merk?.[n] === "string") localStorage.setItem(n, merk[n]); }
+    if (leer() || !lager.da) { nimm(); // ohne PDF stammt ein Stand hier höchstens vom Tipp aufs Widget
+      if (!lager.da) localStorage.setItem("koran-nurpdf", "1"); for (const n of MERK) if (typeof merk?.[n] === "string") localStorage.setItem(n, merk[n]); }
     else if (JSON.stringify(stand) !== JSON.stringify(allesAls())) toast("Hier gibt es schon einen Lernstand, er bleibt.", nimm, "Ersetzen");
   }
   $("startinfo").textContent = "Dein Lernstand ist da. PDF und Aufnahmen kommen gerade an, lass beide Tabs offen …"; $("paket").disabled = true;
   const d = await u.daten; let n = 0, heil = !!d;
-  try { if (d?.pdf && !lager.da) { await lager.pdfAblegen(new Uint8Array(d.pdf)); laden = null; doc = null; } } catch (e) { heil = false; }
+  try { if (d?.pdf && !lager.da) { await lager.pdfAblegen(new Uint8Array(d.pdf)); localStorage.removeItem("koran-nurpdf"); laden = null; doc = null; } } catch (e) { heil = false; }
   for (const [s, f] of Array.isArray(d?.toene) ? d.toene : []) if (suren[s - 1] && f instanceof Blob) { if (lager.toene.has(s) || await tonAblegen(s, f)) n++; else heil = false; }
   $("paket").disabled = false; $("startinfo").textContent = "Dein Lernstand ist da, aber die PDF kam nicht an. Wähle dafür die Datei „Koran lernen Paket“ aus, dein Lernstand bleibt dabei erhalten."; lagerZeigen();
   if (lager.da && heil) { u.fertig(); toast("Umzug geschafft: Lernstand, PDF" + (n ? " und " + (n === 1 ? "1 Aufnahme" : n + " Aufnahmen") : "") + " sind da."); }
